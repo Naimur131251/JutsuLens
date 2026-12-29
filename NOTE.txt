@@ -1,33 +1,23 @@
-JutsuLens — Phase 2: Hand Sign Recognition
-============================================
+JutsuLens — Phase 3: Face + Sharingan Eyes
+===========================================
 
 কী নতুন:
-এখন app হাতের sign চিনবে। Sign ধরলে নিচে নাম দেখাবে, আর প্রায় ১ সেকেন্ড
-ধরে রাখলে মাঝখানে বড় করে trigger হবে (পরে এই trigger দিয়েই effect চলবে)।
-
-যে sign গুলো চিনবে:
-- Open Palm — পাঁচ আঙুলই খোলা
-- Fist — মুঠো
-- Peace — তর্জনী + মধ্যমা (V)
-- Point — শুধু তর্জনী
-- Thumbs Up — শুধু বুড়ো আঙুল
-- Rock — তর্জনী + কনিষ্ঠা
-- Three — তর্জনী + মধ্যমা + অনামিকা
-- Four — বুড়ো আঙুল ছাড়া চার আঙুল
-- OK — বুড়ো আঙুল আর তর্জনীর মাথা ছুঁয়ে, বাকি তিন আঙুল খোলা
-
-Sign না মিললে কব্জির কাছে কয়টা আঙুল উঠেছে সেই সংখ্যা দেখাবে।
+এখন মুখ চিনবে, আর দুই চোখে লাল Sharingan বসবে — কালো ring, মাঝে pupil,
+আর ৩টা tomoe আস্তে আস্তে ঘুরবে। হাতের sign আগের মতোই কাজ করবে।
 
 বসানো:
-এই zip-এর file গুলো আগের jutsulens folder-এ copy করে replace করো।
-.venv folder-টা মুছো না — তাহলে আবার library download হবে না।
-তারপর আগের মতোই start.bat-এ double click।
+এই zip-এর file গুলো আগের jutsulens folder-এ copy করে replace করো
+(face_landmarker.task নতুন file, ওটাও রাখবে)। .venv মুছো না।
+তারপর start.bat-এ double click।
 
 Key:
+E = Sharingan চোখ on/off
 Q / Esc = বন্ধ
 C = পরের camera
 S = screenshot save
 F = mirror flip on/off
 
-Test শেষে জানাও:
-কোন sign ঠিকমতো চিনছে, কোনটা ভুল করছে। তারপর Phase 3: মুখ + Sharingan চোখ।
+Test:
+মুখ camera-র দিকে রাখো — দুই চোখে লাল Sharingan ঠিক জায়গায় বসছে কিনা,
+মাথা নাড়ালে চোখের সাথে নড়ছে কিনা, FPS কত থাকছে। Screenshot দিলে ভালো হয়।
+তারপর Phase 4: body mask (background বদল + invisibility)।

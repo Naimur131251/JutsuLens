@@ -1,5 +1,5 @@
 """
-JutsuLens - Phase 2: Hand Sign Recognition
+JutsuLens - Phase 3: Face + Sharingan Eyes
 ============================================
 Webcam (ba DroidCam) theke video niye MediaPipe diye
 dui haater 21 kore point (landmark) track kore screen e dekhay.
@@ -50,7 +50,7 @@ HAND_CONNECTIONS = [
 # Anguler mathar point gulo (thumb, index, middle, ring, pinky)
 FINGERTIPS = [4, 8, 12, 16, 20]
 
-WINDOW = "JutsuLens - Phase 2: Hand Signs"
+WINDOW = "JutsuLens - Phase 3: Sharingan Eyes"
 
 # Sign er talika: (thumb, index, middle, ring, pinky) - 1 = angul utha, 0 = bhanga
 SIGNS = {
@@ -99,25 +99,64 @@ def recognize_sign(landmarks):
         return "OK", up
     return SIGNS.get(tuple(up)), up
 
-MODEL_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                          "hand_landmarker.task")
-MODEL_URL = ("https://storage.googleapis.com/mediapipe-models/"
-             "hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+HAND_MODEL = os.path.join(BASE_DIR, "hand_landmarker.task")
+HAND_MODEL_URL = ("https://storage.googleapis.com/mediapipe-models/"
+                  "hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task")
+FACE_MODEL = os.path.join(BASE_DIR, "face_landmarker.task")
+FACE_MODEL_URL = ("https://storage.googleapis.com/mediapipe-models/"
+                  "face_landmarker/face_landmarker/float16/1/face_landmarker.task")
 
 
-def ensure_model():
+def ensure_model(path, url, name):
     """Model file na thakle Google theke download kore (ekbar matro)."""
-    if os.path.exists(MODEL_FILE) and os.path.getsize(MODEL_FILE) > 100000:
+    if os.path.exists(path) and os.path.getsize(path) > 100000:
         return True
-    print("Prothombar hand model download hocche (internet lagbe)...")
+    print(f"Prothombar {name} model download hocche (internet lagbe)...")
     try:
-        urllib.request.urlretrieve(MODEL_URL, MODEL_FILE)
+        urllib.request.urlretrieve(url, path)
     except Exception as e:
         print("Model download holo na:", e)
         print("Internet connection check kore abar start.bat chalao.")
         return False
     print("Model download sesh!")
     return True
+
+
+def draw_sharingan(frame, center, radius, angle):
+    """Ekta chokhe laal Sharingan ake: laal gol, kaalo ring, 3 tomoe ghure."""
+    cx, cy = center
+    # Halka laal glow
+    glow = frame.copy()
+    cv2.circle(glow, center, int(radius * 1.7), (0, 0, 180), cv2.FILLED)
+    cv2.addWeighted(glow, 0.25, frame, 0.75, 0, frame)
+    # Laal iris + kaalo ring + majhe pupil
+    cv2.circle(frame, center, radius, (0, 0, 220), cv2.FILLED)
+    cv2.circle(frame, center, radius, (0, 0, 0), max(1, radius // 8))
+    cv2.circle(frame, center, max(2, radius // 3), (0, 0, 0), cv2.FILLED)
+    # 3 tomoe - chhoto kaalo gol + lej, aste aste ghure
+    for i in range(3):
+        a = angle + i * (2 * math.pi / 3)
+        tx = int(cx + radius * 0.62 * math.cos(a))
+        ty = int(cy + radius * 0.62 * math.sin(a))
+        cv2.circle(frame, (tx, ty), max(2, radius // 4), (0, 0, 0), cv2.FILLED)
+        tail_a = a + 0.9
+        ex = int(cx + radius * 0.85 * math.cos(tail_a))
+        ey = int(cy + radius * 0.85 * math.sin(tail_a))
+        cv2.line(frame, (tx, ty), (ex, ey), (0, 0, 0), max(1, radius // 6))
+
+
+def draw_eyes(frame, landmarks, angle):
+    """Dui chokher iris er jaygay Sharingan bosay."""
+    h, w = frame.shape[:2]
+    # (iris center, chokher ek kona, onno kona)
+    for iris, corner_a, corner_b in [(468, 33, 133), (473, 362, 263)]:
+        if len(landmarks) <= iris:
+            return
+        c = landmarks[iris]
+        eye_w = _dist(landmarks[corner_a], landmarks[corner_b]) * w
+        radius = max(4, int(eye_w * 0.34))
+        draw_sharingan(frame, (int(c.x * w), int(c.y * h)), radius, angle)
 
 
 def open_camera(index):
@@ -199,9 +238,11 @@ def draw_hud(frame, fps, hand_count, camera_index):
 
 
 def main():
-    print("JutsuLens - Phase 2: Hand Signs")
+    print("JutsuLens - Phase 3: Sharingan Eyes")
 
-    if not ensure_model():
+    if not ensure_model(HAND_MODEL, HAND_MODEL_URL, "hand"):
+        return
+    if not ensure_model(FACE_MODEL, FACE_MODEL_URL, "face"):
         return
 
     print("Camera khujchi... (webcam lagano rekho, OBS bondho rekho)")
@@ -220,7 +261,7 @@ def main():
 
     options = vision.HandLandmarkerOptions(
         base_options=mp_python.BaseOptions(
-            model_asset_path=MODEL_FILE,
+            model_asset_path=HAND_MODEL,
             delegate=mp_python.BaseOptions.Delegate.CPU,  # GPU nei, CPU tei cholbe
         ),
         running_mode=vision.RunningMode.VIDEO,
@@ -231,7 +272,21 @@ def main():
     )
     landmarker = vision.HandLandmarker.create_from_options(options)
 
+    face_options = vision.FaceLandmarkerOptions(
+        base_options=mp_python.BaseOptions(
+            model_asset_path=FACE_MODEL,
+            delegate=mp_python.BaseOptions.Delegate.CPU,
+        ),
+        running_mode=vision.RunningMode.VIDEO,
+        num_faces=1,
+        min_face_detection_confidence=0.5,
+        min_face_presence_confidence=0.5,
+        min_tracking_confidence=0.5,
+    )
+    face_landmarker = vision.FaceLandmarker.create_from_options(face_options)
+
     mirror = True
+    eyes_on = True          # Sharingan chokh on/off (E key)
     fps = 0.0
     prev_time = time.time()
     start_time = time.time()
@@ -270,6 +325,14 @@ def main():
                         current_sign = sign
                     text = f"{label}: {sign or sum(up)}"
                     draw_hand(frame, landmarks, text)
+
+            # Mukh + Sharingan chokh
+            if eyes_on:
+                face_results = face_landmarker.detect_for_video(
+                    mp_image, timestamp_ms)
+                if face_results.face_landmarks:
+                    angle = (time.time() - start_time) * 1.2  # tomoe ghore
+                    draw_eyes(frame, face_results.face_landmarks[0], angle)
 
             # Sign dhore rakha: HOLD_SECONDS dhore rakhle trigger
             now_t = time.time()
@@ -336,6 +399,9 @@ def main():
             elif key in (ord("f"), ord("F")):
                 mirror = not mirror
                 print("Mirror flip:", "ON" if mirror else "OFF")
+            elif key in (ord("e"), ord("E")):
+                eyes_on = not eyes_on
+                print("Sharingan eyes:", "ON" if eyes_on else "OFF")
             elif key in (ord("s"), ord("S")):
                 os.makedirs("screenshots", exist_ok=True)
                 shot_count += 1
@@ -344,9 +410,10 @@ def main():
                 print("Screenshot save holo:", path)
     finally:
         landmarker.close()
+        face_landmarker.close()
         cap.release()
         cv2.destroyAllWindows()
-        print("Bondho holo. Phase 2 sesh!")
+        print("Bondho holo. Phase 3 sesh!")
 
 
 if __name__ == "__main__":

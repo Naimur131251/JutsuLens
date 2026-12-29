@@ -1,0 +1,47 @@
+# JutsuLens
+
+Use jutsu, anime effects and magic with your webcam — triggered by hand signs
+and voice. Built step by step with Python, OpenCV and MediaPipe. Runs fully
+on your own PC, no GPU needed.
+
+## Current status
+
+- **Phase 1 — Hand tracking** ✅
+  Webcam opens, both hands are tracked with landmarks, fingertip markers,
+  Left/Right labels and live FPS.
+- **Phase 2 — Hand sign recognition** ✅
+  Recognizes Open Palm, Fist, Peace, Point, Thumbs Up, Rock, Three, Four
+  and OK. Hold a sign for about a second to trigger it.
+- **Phase 3 — Face + Sharingan eyes** ✅
+  Face tracking with rotating red Sharingan eyes (press `E` to toggle).
+
+## Roadmap
+
+1. Hand tracking
+2. Hand sign recognition
+3. Face tracking + Sharingan eyes ✅
+4. Body mask (background change, invisibility)
+5. Particle system (smoke, fire, crows)
+6. Itachi crow transformation + Shadow Clone
+7. Rasengan, Chidori, Fireball — then more spells one by one
+8. Voice control ("Shadow Clone Jutsu!")
+9. Control panel + virtual camera for calls
+
+## Run it (Windows)
+
+Requirements: Python 3.9–3.14 and a webcam.
+
+1. Download or clone this repo.
+2. Double-click `start.bat`.
+   - First run creates a virtual environment and installs the libraries
+     (internet needed, one time only).
+   - After that it opens the camera directly.
+3. Hold your hand in front of the camera.
+
+Keys: `Q` quit · `C` next camera · `S` screenshot · `F` mirror flip
+
+## Tech
+
+- Python
+- OpenCV — camera and drawing
+- MediaPipe Tasks (`HandLandmarker`) — hand tracking, CPU only
