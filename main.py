@@ -1,5 +1,5 @@
 """
-JutsuLens - Phase 3: Face + Sharingan Eyes
+JutsuLens - Phase 4: Body Mask
 ============================================
 Webcam (ba DroidCam) theke video niye MediaPipe diye
 dui haater 21 kore point (landmark) track kore screen e dekhay.
@@ -26,6 +26,7 @@ import urllib.request
 try:
     import cv2
     import mediapipe as mp
+    import numpy as np
     from mediapipe.tasks import python as mp_python
     from mediapipe.tasks.python import vision
 except ImportError as e:
@@ -50,7 +51,7 @@ HAND_CONNECTIONS = [
 # Anguler mathar point gulo (thumb, index, middle, ring, pinky)
 FINGERTIPS = [4, 8, 12, 16, 20]
 
-WINDOW = "JutsuLens - Phase 3: Sharingan Eyes"
+WINDOW = "JutsuLens - Phase 4: Body Mask"
 
 # Sign er talika: (thumb, index, middle, ring, pinky) - 1 = angul utha, 0 = bhanga
 SIGNS = {
@@ -106,6 +107,27 @@ HAND_MODEL_URL = ("https://storage.googleapis.com/mediapipe-models/"
 FACE_MODEL = os.path.join(BASE_DIR, "face_landmarker.task")
 FACE_MODEL_URL = ("https://storage.googleapis.com/mediapipe-models/"
                   "face_landmarker/face_landmarker/float16/1/face_landmarker.task")
+SEG_MODEL = os.path.join(BASE_DIR, "selfie_segmenter.tflite")
+SEG_MODEL_URL = ("https://storage.googleapis.com/mediapipe-models/"
+                 "image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite")
+
+BG_MODES = ["Off", "Blur", "Invisible"]
+
+
+def apply_background(frame, person_mask, mode, empty_room):
+    """Shorirer mask diye background blur kore ba shorir gayeb kore dey."""
+    h, w = frame.shape[:2]
+    mask = cv2.resize(person_mask, (w, h))
+    mask = cv2.GaussianBlur(mask, (7, 7), 0)          # kinara norom
+    alpha = np.clip(mask, 0.0, 1.0)[:, :, None]       # 1 = manush, 0 = background
+    if mode == "Blur":
+        bg = cv2.GaussianBlur(frame, (55, 55), 0)
+    elif mode == "Invisible" and empty_room is not None:
+        bg = empty_room
+    else:
+        return frame
+    out = frame.astype(np.float32) * alpha + bg.astype(np.float32) * (1 - alpha)
+    return out.astype(np.uint8)
 
 
 def ensure_model(path, url, name):
@@ -155,7 +177,7 @@ def draw_eyes(frame, landmarks, angle):
             return
         c = landmarks[iris]
         eye_w = _dist(landmarks[corner_a], landmarks[corner_b]) * w
-        radius = max(4, int(eye_w * 0.34))
+        radius = max(4, int(eye_w * 0.26))
         draw_sharingan(frame, (int(c.x * w), int(c.y * h)), radius, angle)
 
 
@@ -238,11 +260,13 @@ def draw_hud(frame, fps, hand_count, camera_index):
 
 
 def main():
-    print("JutsuLens - Phase 3: Sharingan Eyes")
+    print("JutsuLens - Phase 4: Body Mask")
 
     if not ensure_model(HAND_MODEL, HAND_MODEL_URL, "hand"):
         return
     if not ensure_model(FACE_MODEL, FACE_MODEL_URL, "face"):
+        return
+    if not ensure_model(SEG_MODEL, SEG_MODEL_URL, "body mask"):
         return
 
     print("Camera khujchi... (webcam lagano rekho, OBS bondho rekho)")
@@ -285,8 +309,22 @@ def main():
     )
     face_landmarker = vision.FaceLandmarker.create_from_options(face_options)
 
+    seg_options = vision.ImageSegmenterOptions(
+        base_options=mp_python.BaseOptions(
+            model_asset_path=SEG_MODEL,
+            delegate=mp_python.BaseOptions.Delegate.CPU,
+        ),
+        running_mode=vision.RunningMode.VIDEO,
+        output_category_mask=False,
+        output_confidence_masks=True,
+    )
+    segmenter = vision.ImageSegmenter.create_from_options(seg_options)
+
     mirror = True
     eyes_on = True          # Sharingan chokh on/off (E key)
+    bg_mode = 0             # BG_MODES er index (B key te bodlay)
+    empty_room = None       # khali room er chhobi (R key te capture)
+    last_raw = None         # sesh raw frame, capture er jonno
     fps = 0.0
     prev_time = time.time()
     start_time = time.time()
@@ -310,6 +348,16 @@ def main():
             rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
             timestamp_ms = int((time.time() - start_time) * 1000)
+            last_raw = frame.copy()
+
+            # Background mode: blur / invisible (effect gulo er upore bosbe)
+            if BG_MODES[bg_mode] != "Off":
+                seg = segmenter.segment_for_video(mp_image, timestamp_ms)
+                if seg.confidence_masks:
+                    person_mask = seg.confidence_masks[0].numpy_view()
+                    frame = apply_background(
+                        frame, person_mask, BG_MODES[bg_mode], empty_room)
+
             results = landmarker.detect_for_video(mp_image, timestamp_ms)
 
             hand_count = 0
@@ -356,6 +404,16 @@ def main():
                 fps = 0.9 * fps + 0.1 * (1.0 / dt)   # smooth FPS
 
             draw_hud(frame, fps, hand_count, camera_index)
+            cv2.putText(
+                frame, f"Background: {BG_MODES[bg_mode]}", (12, 62),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2, cv2.LINE_AA,
+            )
+            if BG_MODES[bg_mode] == "Invisible" and empty_room is None:
+                cv2.putText(
+                    frame, "Age camera theke sore R chap diye khali room capture koro",
+                    (12, 88), cv2.FONT_HERSHEY_SIMPLEX, 0.55,
+                    (0, 165, 255), 2, cv2.LINE_AA,
+                )
 
             # Niche sign er nam + dhore rakhar progress bar
             fh, fw = frame.shape[:2]
@@ -402,6 +460,13 @@ def main():
             elif key in (ord("e"), ord("E")):
                 eyes_on = not eyes_on
                 print("Sharingan eyes:", "ON" if eyes_on else "OFF")
+            elif key in (ord("b"), ord("B")):
+                bg_mode = (bg_mode + 1) % len(BG_MODES)
+                print("Background mode:", BG_MODES[bg_mode])
+            elif key in (ord("r"), ord("R")):
+                if last_raw is not None:
+                    empty_room = last_raw.copy()
+                    print("Khali room capture holo! Ebar samne asho, B chap diye Invisible koro.")
             elif key in (ord("s"), ord("S")):
                 os.makedirs("screenshots", exist_ok=True)
                 shot_count += 1
@@ -411,9 +476,10 @@ def main():
     finally:
         landmarker.close()
         face_landmarker.close()
+        segmenter.close()
         cap.release()
         cv2.destroyAllWindows()
-        print("Bondho holo. Phase 3 sesh!")
+        print("Bondho holo. Phase 4 sesh!")
 
 
 if __name__ == "__main__":

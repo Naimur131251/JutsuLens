@@ -1,23 +1,33 @@
-JutsuLens — Phase 3: Face + Sharingan Eyes
-===========================================
+JutsuLens — Phase 4: Body Mask
+===============================
+
+কী ঠিক হলো:
+Sharingan চোখের size একটু ছোট করা হয়েছে, এখন আসল চোখের মধ্যে বসবে।
 
 কী নতুন:
-এখন মুখ চিনবে, আর দুই চোখে লাল Sharingan বসবে — কালো ring, মাঝে pupil,
-আর ৩টা tomoe আস্তে আস্তে ঘুরবে। হাতের sign আগের মতোই কাজ করবে।
+শরীরের mask — app এখন বুঝবে কোনটা তুমি আর কোনটা background।
+- B চাপলে mode বদলাবে: Off → Blur → Invisible → Off...
+- Blur: তুমি sharp, পিছনের background ঝাপসা (call-এর মতো)
+- Invisible: তুমি গায়েব, শুধু খালি room দেখাবে
+
+Invisible-এর নিয়ম (আগে capture, তারপর গায়েব):
+1. Camera-র সামনে থেকে সরে যাও, যাতে শুধু খালি room দেখায়
+2. R চাপ দাও — খালি room-এর ছবি capture হবে
+3. সামনে ফিরে আসো, B চেপে Invisible mode-এ যাও
+Camera নড়ালে আবার capture করতে হবে।
+
+মজার ব্যাপার: Invisible mode-এ শরীর গায়েব হলেও Sharingan চোখ আর
+হাতের dot ভাসতে থাকবে!
 
 বসানো:
-এই zip-এর file গুলো আগের jutsulens folder-এ copy করে replace করো
-(face_landmarker.task নতুন file, ওটাও রাখবে)। .venv মুছো না।
-তারপর start.bat-এ double click।
+zip-এর file গুলো আগের jutsulens folder-এ copy করে replace করো
+(selfie_segmenter.tflite নতুন file)। .venv মুছো না। তারপর start.bat।
 
 Key:
-E = Sharingan চোখ on/off
-Q / Esc = বন্ধ
-C = পরের camera
-S = screenshot save
-F = mirror flip on/off
+B = background mode বদল (Off/Blur/Invisible)
+R = খালি room capture
+E = Sharingan on/off
+Q/Esc = বন্ধ, C = পরের camera, S = screenshot, F = mirror
 
-Test:
-মুখ camera-র দিকে রাখো — দুই চোখে লাল Sharingan ঠিক জায়গায় বসছে কিনা,
-মাথা নাড়ালে চোখের সাথে নড়ছে কিনা, FPS কত থাকছে। Screenshot দিলে ভালো হয়।
-তারপর Phase 4: body mask (background বদল + invisibility)।
+Test: Blur-এ কিনারা কেমন, Invisible-এ শরীর পুরো গায়েব হয় কিনা, FPS কত।
+তারপর Phase 5: particle (ধোঁয়া/আগুন/কাক)।

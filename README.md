@@ -14,13 +14,15 @@ on your own PC, no GPU needed.
   and OK. Hold a sign for about a second to trigger it.
 - **Phase 3 — Face + Sharingan eyes** ✅
   Face tracking with rotating red Sharingan eyes (press `E` to toggle).
+- **Phase 4 — Body mask** ✅
+  Background blur and invisibility (press `B` to switch mode, `R` to capture the empty room first).
 
 ## Roadmap
 
 1. Hand tracking
 2. Hand sign recognition
 3. Face tracking + Sharingan eyes ✅
-4. Body mask (background change, invisibility)
+4. Body mask (background change, invisibility) ✅
 5. Particle system (smoke, fire, crows)
 6. Itachi crow transformation + Shadow Clone
 7. Rasengan, Chidori, Fireball — then more spells one by one
