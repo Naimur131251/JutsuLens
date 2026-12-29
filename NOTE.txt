@@ -1,25 +1,26 @@
-JutsuLens — Phase 6: Itachi Transformation + Shadow Clone
-==========================================================
+JutsuLens — Phase 7: Rasengan, Chidori, Fireball
+=================================================
 
-বড় দুটো jutsu এবার সত্যি সত্যি —
+তিনটা বড় jutsu, তিনটা sign —
 
-1) ITACHI TRANSFORMATION (Rock sign ধরে রাখো, বা keyboard-এ 4)
-   ধোঁয়ার বিস্ফোরণ + কাকের ঝাঁক, শরীর আস্তে আস্তে গায়েব, কিছুক্ষণ শুধু
-   খালি room আর কাক, তারপর ধোঁয়া নিয়ে আবার ফিরে আসা।
-   সবচেয়ে ভালো হবে আগে R দিয়ে খালি room capture করে নিলে
-   (camera-র সামনে থেকে সরে R চাপো, তারপর ফিরে এসো)।
-   Capture না থাকলে background blur হয়ে যাবে।
+- Point sign (শুধু তর্জনী) ধরে রাখো → RASENGAN
+  তালুর উপরে নীল ঘূর্ণায়মান chakra বল, হাত নাড়ালে সাথে যাবে।
+  আবার Point ধরলে বন্ধ।
+- Thumbs Up sign ধরে রাখো → CHIDORI
+  হাতে বিদ্যুৎ, প্রতি মুহূর্তে নতুন বাজ। আবার ধরলে বন্ধ।
+- OK sign ধরে রাখো → FIREBALL
+  মুখ থেকে আগুনের বল বেরিয়ে camera-র দিকে বড় হতে হতে পুরো screen
+  ঢেকে ফেলবে।
+- Four sign (চার আঙুল) → RELEASE, সব effect একসাথে বন্ধ।
 
-2) SHADOW CLONE (Three sign ধরে রাখো, বা keyboard-এ 5)
-   ধোঁয়ার সাথে দুই পাশে তোমার দুটো clone আসবে। তুমি নড়লে clone-রাও
-   একইভাবে নড়বে। আবার Three sign / 5 চাপলে clone গায়েব।
+Keyboard: 6 = Rasengan, 7 = Chidori, 8 = Fireball, 0 = সব পরিষ্কার।
+আগেরগুলোও আছে: Peace = কাক, Fist = ধোঁয়া, Open Palm = আগুন,
+Rock = Itachi transformation, Three = Shadow Clone।
+B/R/E/Q/C/S/F আগের মতোই।
 
-আগের sign গুলোও আছে: Peace = কাক, Fist = ধোঁয়া, Open Palm = তালুতে আগুন।
-Keyboard: 1 ধোঁয়া, 2 আগুন, 3 কাক, 4 Itachi, 5 Clone, 0 সব পরিষ্কার।
-B = background, R = খালি room, E = Sharingan, Q = বন্ধ।
+Combo idea: Shadow Clone চালু করে Rasengan ধরো — তিনজন তুমি,
+মাঝখানের হাতে Rasengan!
 
-বসানো: file গুলো আগের folder-এ replace, .venv রেখে start.bat।
-
-Test: Rock sign-এ পুরো transformation, Three sign-এ clone দুটো ঠিকমতো
-আসে/নড়ে কিনা, FPS কত থাকে। Screenshot/video দিলে দারুণ হয়!
-তারপর Phase 7: Rasengan, Chidori, Fireball।
+বসানো: file গুলো replace, .venv রেখে start.bat।
+Test: তিনটা jutsu, FPS। তারপর Phase 8: voice control —
+মুখে "Shadow Clone Jutsu" বললেই clone!

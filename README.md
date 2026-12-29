@@ -20,6 +20,8 @@ on your own PC, no GPU needed.
   Smoke, palm fire and a crow flock, triggered by hand signs (Peace = crows, Fist = smoke, Open Palm = fire).
 - **Phase 6 — Itachi transformation + Shadow Clone** ✅
   Rock sign dissolves you into smoke and crows and brings you back; Three sign summons two clones that move with you.
+- **Phase 7 — Rasengan, Chidori, Fireball** ✅
+  Point sign = spinning Rasengan, Thumbs Up = Chidori lightning, OK sign = Fireball from the mouth, Four = release all.
 
 ## Roadmap
 
@@ -29,7 +31,7 @@ on your own PC, no GPU needed.
 4. Body mask (background change, invisibility) ✅
 5. Particle system (smoke, fire, crows) ✅
 6. Itachi crow transformation + Shadow Clone ✅
-7. Rasengan, Chidori, Fireball — then more spells one by one
+7. Rasengan, Chidori, Fireball ✅ — then more spells one by one
 8. Voice control ("Shadow Clone Jutsu!")
 9. Control panel + virtual camera for calls
 

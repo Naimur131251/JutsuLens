@@ -1,5 +1,5 @@
 """
-JutsuLens - Phase 6: Itachi + Shadow Clone
+JutsuLens - Phase 7: Rasengan, Chidori, Fireball
 ============================================
 Webcam (ba DroidCam) theke video niye MediaPipe diye
 dui haater 21 kore point (landmark) track kore screen e dekhay.
@@ -52,7 +52,7 @@ HAND_CONNECTIONS = [
 # Anguler mathar point gulo (thumb, index, middle, ring, pinky)
 FINGERTIPS = [4, 8, 12, 16, 20]
 
-WINDOW = "JutsuLens - Phase 6: Itachi + Shadow Clone"
+WINDOW = "JutsuLens - Phase 7: Rasengan, Chidori, Fireball"
 
 # Sign er talika: (thumb, index, middle, ring, pinky) - 1 = angul utha, 0 = bhanga
 SIGNS = {
@@ -286,6 +286,59 @@ class Particles:
         return frame
 
 
+def draw_rasengan(frame, center, t):
+    """Neel ghurnayman chakra bol - talur upore."""
+    cx, cy = center[0], center[1] - 46
+    glow = frame.copy()
+    cv2.circle(glow, (cx, cy), 58, (255, 180, 60), cv2.FILLED)
+    cv2.addWeighted(glow, 0.30, frame, 0.70, 0, frame)
+    cv2.circle(frame, (cx, cy), 40, (255, 200, 90), cv2.FILLED)
+    cv2.circle(frame, (cx, cy), 30, (255, 225, 160), cv2.FILLED)
+    cv2.circle(frame, (cx, cy), 18, (255, 245, 220), cv2.FILLED)
+    # Ghurnayman rekha (spiral)
+    for k in range(3):
+        pts = []
+        for i in range(28):
+            a = t * 9 + k * 2.09 + i * 0.32
+            r = 6 + i * 1.25
+            pts.append((int(cx + r * math.cos(a)), int(cy + r * math.sin(a))))
+        for a, b in zip(pts, pts[1:]):
+            cv2.line(frame, a, b, (255, 255, 255), 2, cv2.LINE_AA)
+
+
+def draw_chidori(frame, center, particles):
+    """Haate bidyut - proti frame e notun baj."""
+    cx, cy = center
+    glow = frame.copy()
+    cv2.circle(glow, center, 52, (255, 240, 180), cv2.FILLED)
+    cv2.addWeighted(glow, 0.28, frame, 0.72, 0, frame)
+    for _ in range(9):
+        a = random.uniform(0, 2 * math.pi)
+        x, y = cx, cy
+        for step in range(4):
+            nx = x + int(math.cos(a) * random.uniform(18, 38)
+                         + random.uniform(-14, 14))
+            ny = y + int(math.sin(a) * random.uniform(18, 38)
+                         + random.uniform(-14, 14))
+            cv2.line(frame, (x, y), (nx, ny), (255, 255, 240), 2, cv2.LINE_AA)
+            cv2.line(frame, (x, y), (nx, ny), (255, 220, 120), 1, cv2.LINE_AA)
+            x, y = nx, ny
+    particles.fire(cx, cy, 2)   # chhoto fulki
+
+
+def draw_fireball(frame, center, t):
+    """Mukh theke aguner bol camera-r dike boro hoye ashe. t: 0 theke 1."""
+    cx, cy = center
+    radius = int(24 + 250 * t * t)
+    layer = frame.copy()
+    cv2.circle(layer, (cx, cy), radius, (0, 90, 255), cv2.FILLED)
+    cv2.circle(layer, (cx, cy), int(radius * 0.72), (0, 150, 255), cv2.FILLED)
+    cv2.circle(layer, (cx, cy), int(radius * 0.45), (0, 210, 255), cv2.FILLED)
+    cv2.circle(layer, (cx, cy), int(radius * 0.22), (180, 240, 255), cv2.FILLED)
+    alpha = 0.92 if t < 0.75 else 0.92 * (1 - (t - 0.75) / 0.25)
+    cv2.addWeighted(layer, alpha, frame, 1 - alpha, 0, frame)
+
+
 def draw_sharingan(frame, center, radius, angle):
     """Ekta chokhe laal Sharingan ake: laal gol, kaalo ring, 3 tomoe ghure."""
     cx, cy = center
@@ -401,7 +454,7 @@ def draw_hud(frame, fps, hand_count, camera_index):
 
 
 def main():
-    print("JutsuLens - Phase 6: Itachi + Shadow Clone")
+    print("JutsuLens - Phase 7: Rasengan, Chidori, Fireball")
 
     if not ensure_model(HAND_MODEL, HAND_MODEL_URL, "hand"):
         return
@@ -471,6 +524,10 @@ def main():
     last_palm = None        # haater talur jayga (pixel)
     prev_frame_t = time.time()
     clones_on = False       # Shadow Clone (5 key / Three sign)
+    rasengan_on = False     # Point sign / 6 key
+    chidori_on = False      # Thumbs Up sign / 7 key
+    fireball_start = None   # OK sign / 8 key
+    last_mouth = None
     transform_start = None  # Itachi transformation shuru (4 key / Rock sign)
     transform_spawned = set()
     fps = 0.0
@@ -554,12 +611,16 @@ def main():
                     draw_hand(frame, landmarks, text)
 
             # Mukh + Sharingan chokh
-            if eyes_on:
+            if eyes_on or fireball_start is not None:
                 face_results = face_landmarker.detect_for_video(
                     mp_image, timestamp_ms)
                 if face_results.face_landmarks:
                     angle = (time.time() - start_time) * 1.2  # tomoe ghore
-                    draw_eyes(frame, face_results.face_landmarks[0], angle)
+                    if eyes_on:
+                        draw_eyes(frame, face_results.face_landmarks[0], angle)
+                    fh4, fw4 = frame.shape[:2]
+                    mouth = face_results.face_landmarks[0][13]
+                    last_mouth = (int(mouth.x * fw4), int(mouth.y * fh4))
 
             # Sign dhore rakha: HOLD_SECONDS dhore rakhle trigger
             now_t = time.time()
@@ -594,6 +655,21 @@ def main():
                         if clones_on:
                             particles.smoke_burst(cx, cy, 60)
                         print("Shadow Clone:", "ON" if clones_on else "OFF")
+                    elif held_sign == "Point":
+                        rasengan_on = not rasengan_on
+                        chidori_on = False
+                        print("RASENGAN:", "ON" if rasengan_on else "OFF")
+                    elif held_sign == "Thumbs Up":
+                        chidori_on = not chidori_on
+                        rasengan_on = False
+                        print("CHIDORI:", "ON" if chidori_on else "OFF")
+                    elif held_sign == "OK":
+                        fireball_start = time.time()
+                        print("FIREBALL JUTSU!")
+                    elif held_sign == "Four":
+                        rasengan_on = chidori_on = fire_on = clones_on = False
+                        particles.items = []
+                        print("RELEASE! Sob effect bondho.")
             if not held_sign:
                 triggered_sign = None   # sign charlei abar trigger hote parbe
 
@@ -603,6 +679,17 @@ def main():
             if fire_on and last_palm:
                 particles.fire(last_palm[0], last_palm[1])
             frame = particles.update_draw(frame, frame_dt)
+            if rasengan_on and last_palm:
+                draw_rasengan(frame, last_palm, time.time() - start_time)
+            if chidori_on and last_palm:
+                draw_chidori(frame, last_palm, particles)
+            if fireball_start is not None:
+                ft = (time.time() - fireball_start) / 1.3
+                if ft >= 1.0:
+                    fireball_start = None
+                else:
+                    fh5, fw5 = frame.shape[:2]
+                    draw_fireball(frame, last_mouth or (fw5 // 2, fh5 // 2), ft)
 
             now = time.time()
             dt = now - prev_time
@@ -696,10 +783,23 @@ def main():
                     fh2, fw2 = frame.shape[:2]
                     particles.smoke_burst(fw2 // 2, fh2 // 2, 60)
                 print("Shadow Clone:", "ON" if clones_on else "OFF")
+            elif key == ord("6"):
+                rasengan_on = not rasengan_on
+                chidori_on = False
+                print("RASENGAN:", "ON" if rasengan_on else "OFF")
+            elif key == ord("7"):
+                chidori_on = not chidori_on
+                rasengan_on = False
+                print("CHIDORI:", "ON" if chidori_on else "OFF")
+            elif key == ord("8"):
+                fireball_start = time.time()
+                print("FIREBALL JUTSU!")
             elif key == ord("0"):
                 particles.items = []
                 fire_on = False
                 clones_on = False
+                rasengan_on = False
+                chidori_on = False
             elif key in (ord("r"), ord("R")):
                 if last_raw is not None:
                     empty_room = last_raw.copy()
@@ -716,7 +816,7 @@ def main():
         segmenter.close()
         cap.release()
         cv2.destroyAllWindows()
-        print("Bondho holo. Phase 6 sesh!")
+        print("Bondho holo. Phase 7 sesh!")
 
 
 if __name__ == "__main__":
