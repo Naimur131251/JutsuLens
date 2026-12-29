@@ -1,9 +1,9 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-title JutsuLens - Phase 4
+title JutsuLens - Phase 6
 
-echo JutsuLens - Phase 4: Body Mask
+echo JutsuLens - Phase 6: Itachi + Shadow Clone
 echo.
 
 if not exist ".venv\Scripts\python.exe" (

@@ -1,33 +1,25 @@
-JutsuLens — Phase 4: Body Mask
-===============================
+JutsuLens — Phase 6: Itachi Transformation + Shadow Clone
+==========================================================
 
-কী ঠিক হলো:
-Sharingan চোখের size একটু ছোট করা হয়েছে, এখন আসল চোখের মধ্যে বসবে।
+বড় দুটো jutsu এবার সত্যি সত্যি —
 
-কী নতুন:
-শরীরের mask — app এখন বুঝবে কোনটা তুমি আর কোনটা background।
-- B চাপলে mode বদলাবে: Off → Blur → Invisible → Off...
-- Blur: তুমি sharp, পিছনের background ঝাপসা (call-এর মতো)
-- Invisible: তুমি গায়েব, শুধু খালি room দেখাবে
+1) ITACHI TRANSFORMATION (Rock sign ধরে রাখো, বা keyboard-এ 4)
+   ধোঁয়ার বিস্ফোরণ + কাকের ঝাঁক, শরীর আস্তে আস্তে গায়েব, কিছুক্ষণ শুধু
+   খালি room আর কাক, তারপর ধোঁয়া নিয়ে আবার ফিরে আসা।
+   সবচেয়ে ভালো হবে আগে R দিয়ে খালি room capture করে নিলে
+   (camera-র সামনে থেকে সরে R চাপো, তারপর ফিরে এসো)।
+   Capture না থাকলে background blur হয়ে যাবে।
 
-Invisible-এর নিয়ম (আগে capture, তারপর গায়েব):
-1. Camera-র সামনে থেকে সরে যাও, যাতে শুধু খালি room দেখায়
-2. R চাপ দাও — খালি room-এর ছবি capture হবে
-3. সামনে ফিরে আসো, B চেপে Invisible mode-এ যাও
-Camera নড়ালে আবার capture করতে হবে।
+2) SHADOW CLONE (Three sign ধরে রাখো, বা keyboard-এ 5)
+   ধোঁয়ার সাথে দুই পাশে তোমার দুটো clone আসবে। তুমি নড়লে clone-রাও
+   একইভাবে নড়বে। আবার Three sign / 5 চাপলে clone গায়েব।
 
-মজার ব্যাপার: Invisible mode-এ শরীর গায়েব হলেও Sharingan চোখ আর
-হাতের dot ভাসতে থাকবে!
+আগের sign গুলোও আছে: Peace = কাক, Fist = ধোঁয়া, Open Palm = তালুতে আগুন।
+Keyboard: 1 ধোঁয়া, 2 আগুন, 3 কাক, 4 Itachi, 5 Clone, 0 সব পরিষ্কার।
+B = background, R = খালি room, E = Sharingan, Q = বন্ধ।
 
-বসানো:
-zip-এর file গুলো আগের jutsulens folder-এ copy করে replace করো
-(selfie_segmenter.tflite নতুন file)। .venv মুছো না। তারপর start.bat।
+বসানো: file গুলো আগের folder-এ replace, .venv রেখে start.bat।
 
-Key:
-B = background mode বদল (Off/Blur/Invisible)
-R = খালি room capture
-E = Sharingan on/off
-Q/Esc = বন্ধ, C = পরের camera, S = screenshot, F = mirror
-
-Test: Blur-এ কিনারা কেমন, Invisible-এ শরীর পুরো গায়েব হয় কিনা, FPS কত।
-তারপর Phase 5: particle (ধোঁয়া/আগুন/কাক)।
+Test: Rock sign-এ পুরো transformation, Three sign-এ clone দুটো ঠিকমতো
+আসে/নড়ে কিনা, FPS কত থাকে। Screenshot/video দিলে দারুণ হয়!
+তারপর Phase 7: Rasengan, Chidori, Fireball।

@@ -16,6 +16,10 @@ on your own PC, no GPU needed.
   Face tracking with rotating red Sharingan eyes (press `E` to toggle).
 - **Phase 4 — Body mask** ✅
   Background blur and invisibility (press `B` to switch mode, `R` to capture the empty room first).
+- **Phase 5 — Particles** ✅
+  Smoke, palm fire and a crow flock, triggered by hand signs (Peace = crows, Fist = smoke, Open Palm = fire).
+- **Phase 6 — Itachi transformation + Shadow Clone** ✅
+  Rock sign dissolves you into smoke and crows and brings you back; Three sign summons two clones that move with you.
 
 ## Roadmap
 
@@ -23,8 +27,8 @@ on your own PC, no GPU needed.
 2. Hand sign recognition
 3. Face tracking + Sharingan eyes ✅
 4. Body mask (background change, invisibility) ✅
-5. Particle system (smoke, fire, crows)
-6. Itachi crow transformation + Shadow Clone
+5. Particle system (smoke, fire, crows) ✅
+6. Itachi crow transformation + Shadow Clone ✅
 7. Rasengan, Chidori, Fireball — then more spells one by one
 8. Voice control ("Shadow Clone Jutsu!")
 9. Control panel + virtual camera for calls

@@ -1,5 +1,5 @@
 """
-JutsuLens - Phase 4: Body Mask
+JutsuLens - Phase 6: Itachi + Shadow Clone
 ============================================
 Webcam (ba DroidCam) theke video niye MediaPipe diye
 dui haater 21 kore point (landmark) track kore screen e dekhay.
@@ -18,6 +18,7 @@ Keys:
 
 import math
 import os
+import random
 import sys
 import time
 import urllib.request
@@ -51,7 +52,7 @@ HAND_CONNECTIONS = [
 # Anguler mathar point gulo (thumb, index, middle, ring, pinky)
 FINGERTIPS = [4, 8, 12, 16, 20]
 
-WINDOW = "JutsuLens - Phase 4: Body Mask"
+WINDOW = "JutsuLens - Phase 6: Itachi + Shadow Clone"
 
 # Sign er talika: (thumb, index, middle, ring, pinky) - 1 = angul utha, 0 = bhanga
 SIGNS = {
@@ -130,6 +131,50 @@ def apply_background(frame, person_mask, mode, empty_room):
     return out.astype(np.uint8)
 
 
+def _shift(img, dx):
+    """Chhobi/mask ke dan-bam soray, faka jayga 0."""
+    out = np.zeros_like(img)
+    w = img.shape[1]
+    if dx > 0:
+        out[:, dx:] = img[:, :w - dx]
+    elif dx < 0:
+        out[:, :w + dx] = img[:, -dx:]
+    else:
+        out[:] = img
+    return out
+
+
+def _person_alpha(frame, person_mask):
+    h, w = frame.shape[:2]
+    mask = cv2.resize(person_mask, (w, h))
+    mask = cv2.GaussianBlur(mask, (7, 7), 0)
+    return np.clip(mask, 0.0, 1.0)[:, :, None]
+
+
+def add_shadow_clones(frame, raw, person_mask):
+    """Dui pashe nijer clone bosay - clone rao tomar sathe nore."""
+    alpha = _person_alpha(frame, person_mask)
+    out = frame.astype(np.float32)
+    for dx in (-195, 195):
+        clone = _shift(raw, dx).astype(np.float32) * 0.92   # ektu ondhokar
+        a = _shift(alpha, dx)
+        out = clone * a + out * (1 - a)
+    # Majhkhane asol tumi sobar upore
+    out = raw.astype(np.float32) * alpha + out * (1 - alpha)
+    return out.astype(np.uint8)
+
+
+def itachi_frame(frame, raw, person_mask, empty_room, person_alpha):
+    """Shorir aste aste gayeb / fire asha - Itachi transformation."""
+    alpha = _person_alpha(frame, person_mask) * person_alpha
+    if empty_room is not None:
+        bg = empty_room
+    else:
+        bg = cv2.GaussianBlur(raw, (55, 55), 0)
+    out = raw.astype(np.float32) * alpha + bg.astype(np.float32) * (1 - alpha)
+    return out.astype(np.uint8)
+
+
 def ensure_model(path, url, name):
     """Model file na thakle Google theke download kore (ekbar matro)."""
     if os.path.exists(path) and os.path.getsize(path) > 100000:
@@ -143,6 +188,102 @@ def ensure_model(path, url, name):
         return False
     print("Model download sesh!")
     return True
+
+
+class Particles:
+    """Dhowa, agun ar kaak - sob particle ek jaygay."""
+
+    def __init__(self):
+        self.items = []
+
+    def smoke_burst(self, cx, cy, count=70):
+        for _ in range(count):
+            a = random.uniform(0, 2 * math.pi)
+            sp = random.uniform(20, 130)
+            self.items.append({
+                "kind": "smoke", "x": cx + random.uniform(-40, 40),
+                "y": cy + random.uniform(-30, 30),
+                "vx": math.cos(a) * sp, "vy": math.sin(a) * sp - 30,
+                "life": 0.0, "max": random.uniform(0.9, 1.8),
+                "size": random.uniform(14, 34),
+            })
+
+    def fire(self, cx, cy, count=6):
+        for _ in range(count):
+            self.items.append({
+                "kind": "fire", "x": cx + random.uniform(-16, 16),
+                "y": cy + random.uniform(-6, 6),
+                "vx": random.uniform(-25, 25), "vy": random.uniform(-170, -90),
+                "life": 0.0, "max": random.uniform(0.35, 0.8),
+                "size": random.uniform(6, 15),
+            })
+
+    def crow_burst(self, cx, cy, count=26):
+        for _ in range(count):
+            a = random.uniform(-math.pi, 0)          # uporer dike ure jabe
+            sp = random.uniform(120, 320)
+            self.items.append({
+                "kind": "crow", "x": cx + random.uniform(-60, 60),
+                "y": cy + random.uniform(-50, 50),
+                "vx": math.cos(a) * sp, "vy": math.sin(a) * sp,
+                "life": 0.0, "max": random.uniform(2.2, 3.6),
+                "size": random.uniform(9, 17),
+                "flap": random.uniform(0, 6.28),
+            })
+
+    def update_draw(self, frame, dt):
+        alive = []
+        smoke_layer = None
+        for p in self.items:
+            p["life"] += dt
+            if p["life"] >= p["max"]:
+                continue
+            alive.append(p)
+            t = p["life"] / p["max"]                  # 0 theke 1
+            if p["kind"] == "smoke":
+                p["x"] += p["vx"] * dt
+                p["y"] += p["vy"] * dt
+                p["vx"] *= 0.96
+                p["vy"] = p["vy"] * 0.96 - 18 * dt    # dhowa upore uthe
+                if smoke_layer is None:
+                    smoke_layer = frame.copy()
+                gray = int(200 - 60 * t)
+                cv2.circle(smoke_layer, (int(p["x"]), int(p["y"])),
+                           int(p["size"] * (0.6 + t)), (gray, gray, gray),
+                           cv2.FILLED)
+            elif p["kind"] == "fire":
+                p["x"] += p["vx"] * dt + random.uniform(-30, 30) * dt
+                p["y"] += p["vy"] * dt
+                # holud -> komola -> laal
+                if t < 0.35:
+                    color = (0, 220, 255)
+                elif t < 0.7:
+                    color = (0, 140, 255)
+                else:
+                    color = (0, 60, 220)
+                cv2.circle(frame, (int(p["x"]), int(p["y"])),
+                           max(1, int(p["size"] * (1 - t))), color, cv2.FILLED)
+            else:  # crow
+                p["x"] += p["vx"] * dt
+                p["y"] += p["vy"] * dt
+                p["vy"] -= 26 * dt                    # aro upore
+                p["flap"] += dt * 16
+                s = p["size"]
+                wing = math.sin(p["flap"]) * s * 0.9
+                cx, cy = int(p["x"]), int(p["y"])
+                # dana (dui pashe rekha) + shorir
+                cv2.line(frame, (cx - int(s * 1.5), cy - int(wing)),
+                         (cx, cy), (15, 15, 15), 3, cv2.LINE_AA)
+                cv2.line(frame, (cx + int(s * 1.5), cy - int(wing)),
+                         (cx, cy), (15, 15, 15), 3, cv2.LINE_AA)
+                cv2.ellipse(frame, (cx, cy), (int(s * 0.55), int(s * 0.34)),
+                            0, 0, 360, (10, 10, 10), cv2.FILLED)
+                cv2.circle(frame, (cx + int(s * 0.55), cy - int(s * 0.2)),
+                          max(2, int(s * 0.26)), (10, 10, 10), cv2.FILLED)
+        self.items = alive[-500:]                     # beshi hole purono bad
+        if smoke_layer is not None:
+            cv2.addWeighted(smoke_layer, 0.55, frame, 0.45, 0, frame)
+        return frame
 
 
 def draw_sharingan(frame, center, radius, angle):
@@ -260,7 +401,7 @@ def draw_hud(frame, fps, hand_count, camera_index):
 
 
 def main():
-    print("JutsuLens - Phase 4: Body Mask")
+    print("JutsuLens - Phase 6: Itachi + Shadow Clone")
 
     if not ensure_model(HAND_MODEL, HAND_MODEL_URL, "hand"):
         return
@@ -325,6 +466,13 @@ def main():
     bg_mode = 0             # BG_MODES er index (B key te bodlay)
     empty_room = None       # khali room er chhobi (R key te capture)
     last_raw = None         # sesh raw frame, capture er jonno
+    particles = Particles()
+    fire_on = False         # talu te agun (2 key / Open Palm sign)
+    last_palm = None        # haater talur jayga (pixel)
+    prev_frame_t = time.time()
+    clones_on = False       # Shadow Clone (5 key / Three sign)
+    transform_start = None  # Itachi transformation shuru (4 key / Rock sign)
+    transform_spawned = set()
     fps = 0.0
     prev_time = time.time()
     start_time = time.time()
@@ -350,13 +498,41 @@ def main():
             timestamp_ms = int((time.time() - start_time) * 1000)
             last_raw = frame.copy()
 
-            # Background mode: blur / invisible (effect gulo er upore bosbe)
-            if BG_MODES[bg_mode] != "Off":
+            # Body mask: background / clone / Itachi transformation
+            transforming = transform_start is not None
+            if BG_MODES[bg_mode] != "Off" or clones_on or transforming:
                 seg = segmenter.segment_for_video(mp_image, timestamp_ms)
                 if seg.confidence_masks:
                     person_mask = seg.confidence_masks[0].numpy_view()
-                    frame = apply_background(
-                        frame, person_mask, BG_MODES[bg_mode], empty_room)
+                    if transforming:
+                        t = time.time() - transform_start
+                        fh3, fw3 = frame.shape[:2]
+                        if t < 0.7:
+                            p_alpha = 1.0 - t / 0.7
+                            if "go" not in transform_spawned:
+                                transform_spawned.add("go")
+                                particles.smoke_burst(fw3 // 2, fh3 // 2, 90)
+                                particles.crow_burst(fw3 // 2, fh3 // 2, 34)
+                        elif t < 2.4:
+                            p_alpha = 0.0
+                        elif t < 3.1:
+                            p_alpha = (t - 2.4) / 0.7
+                            if "back" not in transform_spawned:
+                                transform_spawned.add("back")
+                                particles.smoke_burst(fw3 // 2, fh3 // 2, 90)
+                                particles.crow_burst(fw3 // 2, fh3 // 2, 22)
+                        else:
+                            p_alpha = 1.0
+                            transform_start = None
+                            print("Itachi transformation sesh!")
+                        frame = itachi_frame(frame, last_raw, person_mask,
+                                             empty_room, p_alpha)
+                    else:
+                        if BG_MODES[bg_mode] != "Off":
+                            frame = apply_background(
+                                frame, person_mask, BG_MODES[bg_mode], empty_room)
+                        if clones_on:
+                            frame = add_shadow_clones(frame, last_raw, person_mask)
 
             results = landmarker.detect_for_video(mp_image, timestamp_ms)
 
@@ -371,6 +547,9 @@ def main():
                     sign, up = recognize_sign(landmarks)
                     if sign and current_sign is None:
                         current_sign = sign
+                        fh0, fw0 = frame.shape[:2]
+                        palm = landmarks[9]
+                        last_palm = (int(palm.x * fw0), int(palm.y * fh0))
                     text = f"{label}: {sign or sum(up)}"
                     draw_hand(frame, landmarks, text)
 
@@ -394,8 +573,36 @@ def main():
                     triggered_sign = held_sign
                     triggered_until = now_t + 1.5
                     print(f"SIGN TRIGGERED: {held_sign}")
+                    # Sign diye effect: Peace = kaak, Fist = dhowa,
+                    # Open Palm = talu te agun on/off
+                    fh1, fw1 = frame.shape[:2]
+                    cx, cy = last_palm or (fw1 // 2, fh1 // 2)
+                    if held_sign == "Peace":
+                        particles.crow_burst(fw1 // 2, fh1 // 2)
+                    elif held_sign == "Fist":
+                        particles.smoke_burst(cx, cy)
+                    elif held_sign == "Open Palm":
+                        fire_on = not fire_on
+                        print("Palm fire:", "ON" if fire_on else "OFF")
+                    elif held_sign == "Rock":
+                        if transform_start is None:
+                            transform_start = time.time()
+                            transform_spawned = set()
+                            print("ITACHI TRANSFORMATION!")
+                    elif held_sign == "Three":
+                        clones_on = not clones_on
+                        if clones_on:
+                            particles.smoke_burst(cx, cy, 60)
+                        print("Shadow Clone:", "ON" if clones_on else "OFF")
             if not held_sign:
                 triggered_sign = None   # sign charlei abar trigger hote parbe
+
+            # Particle update + aka (sob effect er upore)
+            frame_dt = min(time.time() - prev_frame_t, 0.05)
+            prev_frame_t = time.time()
+            if fire_on and last_palm:
+                particles.fire(last_palm[0], last_palm[1])
+            frame = particles.update_draw(frame, frame_dt)
 
             now = time.time()
             dt = now - prev_time
@@ -408,6 +615,11 @@ def main():
                 frame, f"Background: {BG_MODES[bg_mode]}", (12, 62),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2, cv2.LINE_AA,
             )
+            if clones_on:
+                cv2.putText(
+                    frame, "Shadow Clone: ON", (12, 88),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2, cv2.LINE_AA,
+                )
             if BG_MODES[bg_mode] == "Invisible" and empty_room is None:
                 cv2.putText(
                     frame, "Age camera theke sore R chap diye khali room capture koro",
@@ -463,6 +675,31 @@ def main():
             elif key in (ord("b"), ord("B")):
                 bg_mode = (bg_mode + 1) % len(BG_MODES)
                 print("Background mode:", BG_MODES[bg_mode])
+            elif key == ord("1"):
+                fh2, fw2 = frame.shape[:2]
+                cx, cy = last_palm or (fw2 // 2, fh2 // 2)
+                particles.smoke_burst(cx, cy)
+            elif key == ord("2"):
+                fire_on = not fire_on
+                print("Palm fire:", "ON" if fire_on else "OFF")
+            elif key == ord("3"):
+                fh2, fw2 = frame.shape[:2]
+                particles.crow_burst(fw2 // 2, fh2 // 2)
+            elif key == ord("4"):
+                if transform_start is None:
+                    transform_start = time.time()
+                    transform_spawned = set()
+                    print("ITACHI TRANSFORMATION!")
+            elif key == ord("5"):
+                clones_on = not clones_on
+                if clones_on:
+                    fh2, fw2 = frame.shape[:2]
+                    particles.smoke_burst(fw2 // 2, fh2 // 2, 60)
+                print("Shadow Clone:", "ON" if clones_on else "OFF")
+            elif key == ord("0"):
+                particles.items = []
+                fire_on = False
+                clones_on = False
             elif key in (ord("r"), ord("R")):
                 if last_raw is not None:
                     empty_room = last_raw.copy()
@@ -479,7 +716,7 @@ def main():
         segmenter.close()
         cap.release()
         cv2.destroyAllWindows()
-        print("Bondho holo. Phase 4 sesh!")
+        print("Bondho holo. Phase 6 sesh!")
 
 
 if __name__ == "__main__":
