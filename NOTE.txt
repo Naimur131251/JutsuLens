@@ -1,0 +1,32 @@
+JutsuLens — Phase 1: Camera + Hand Tracking
+=============================================
+
+কী হবে:
+Webcam-এর video PC-তে খুলবে, আর হাত camera-র সামনে ধরলেই
+হাতের উপর সবুজ dot আর line আসবে, আঙুলের মাথায় বড় হলুদ dot,
+কব্জির কাছে Left/Right লেখা। উপরে FPS আর কয়টা হাত দেখছে সেটাও থাকবে।
+
+চালানোর আগে:
+1. Logitech C270 webcam PC-তে লাগানো রাখো (DroidCam দিয়েও হবে)
+2. OBS চালু থাকলে বন্ধ করো — OBS camera ধরে রাখলে এখানে আসবে না
+
+চালানো:
+start.bat-এ double click করো।
+প্রথমবার library install হবে (internet লাগবে, একটু সময় লাগবে),
+এরপর থেকে সরাসরি camera খুলবে।
+
+Key:
+Q / Esc = বন্ধ
+C = পরের camera (ভুল camera এলে এটা চাপবে)
+S = screenshot save (screenshots folder-এ)
+F = mirror flip on/off
+
+সমস্যা হলে:
+- "Kono camera paoa gelo na" এলে webcam লাগানো আছে কিনা দেখো
+- Library install fail হলে Python version দেখো: terminal-এ py --version
+  Python 3.9 থেকে 3.14 যেকোনোটা চলবে
+- যেকোনো error-এর screenshot Muse-কে পাঠালেই ঠিক করে দেবে
+
+Test শেষে জানাও:
+হাতের dot ঠিকমতো নড়ে কিনা, আর FPS কত দেখায়।
+তারপর Phase 2: hand sign চেনা।
