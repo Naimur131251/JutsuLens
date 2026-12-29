@@ -1,5 +1,5 @@
 """
-JutsuLens - Phase 7: Rasengan, Chidori, Fireball
+JutsuLens - Phase 8: Voice Control
 ============================================
 Webcam (ba DroidCam) theke video niye MediaPipe diye
 dui haater 21 kore point (landmark) track kore screen e dekhay.
@@ -16,12 +16,16 @@ Keys:
     F        - mirror flip on/off
 """
 
+import json
 import math
 import os
+import queue
 import random
 import sys
+import threading
 import time
 import urllib.request
+import zipfile
 
 # --- Library check: na thakle bujhiye bole bondho hobe ---
 try:
@@ -52,7 +56,7 @@ HAND_CONNECTIONS = [
 # Anguler mathar point gulo (thumb, index, middle, ring, pinky)
 FINGERTIPS = [4, 8, 12, 16, 20]
 
-WINDOW = "JutsuLens - Phase 7: Rasengan, Chidori, Fireball"
+WINDOW = "JutsuLens - Phase 8: Voice Control"
 
 # Sign er talika: (thumb, index, middle, ring, pinky) - 1 = angul utha, 0 = bhanga
 SIGNS = {
@@ -188,6 +192,102 @@ def ensure_model(path, url, name):
         return False
     print("Model download sesh!")
     return True
+
+
+VOICE_COMMANDS = [
+    "shadow clone jutsu", "shadow clone", "rasengan", "chidori",
+    "fireball jutsu", "fireball", "amaterasu", "sharingan",
+    "crow jutsu", "itachi", "release", "invisible", "blur", "normal",
+    "[unk]",
+]
+
+VOICE_MODEL_DIR = os.path.join(BASE_DIR, "vosk-model-small-en-us-0.15")
+VOICE_MODEL_URL = ("https://alphacephei.com/vosk/models/"
+                   "vosk-model-small-en-us-0.15.zip")
+
+
+class VoiceListener:
+    """Offline voice command (Vosk) - alada thread e shune, camera atkay na."""
+
+    def __init__(self):
+        self.texts = queue.Queue()
+        self.status = "off"
+        self.running = False
+        self.thread = None
+
+    def start(self):
+        if self.running:
+            return
+        self.running = True
+        self.status = "starting"
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread.start()
+
+    def stop(self):
+        self.running = False
+        self.status = "off"
+
+    def _ensure_model(self):
+        if os.path.isdir(VOICE_MODEL_DIR):
+            return True
+        print("Prothombar voice model download hocche (~40 MB, internet lagbe)...")
+        self.status = "downloading model 0%"
+        zip_path = VOICE_MODEL_DIR + ".zip"
+
+        def progress(blocks, block_size, total):
+            if total > 0:
+                pct = min(100, blocks * block_size * 100 // total)
+                self.status = f"downloading model {pct}%"
+
+        try:
+            urllib.request.urlretrieve(VOICE_MODEL_URL, zip_path, progress)
+            self.status = "loading model"
+            with zipfile.ZipFile(zip_path) as z:
+                z.extractall(BASE_DIR)
+            os.remove(zip_path)
+        except Exception as e:
+            print("Voice model download holo na:", e)
+            return False
+        print("Voice model ready!")
+        return True
+
+    def _run(self):
+        try:
+            import sounddevice as sd
+            from vosk import KaldiRecognizer, Model, SetLogLevel
+            SetLogLevel(-1)
+            if not self._ensure_model():
+                self.status = "model nai"
+                self.running = False
+                return
+            model = Model(VOICE_MODEL_DIR)
+            rec = KaldiRecognizer(model, 16000, json.dumps(VOICE_COMMANDS))
+            audio_q = queue.Queue()
+
+            def callback(indata, frames, time_info, status):
+                audio_q.put(bytes(indata))
+
+            with sd.RawInputStream(samplerate=16000, blocksize=8000,
+                                   dtype="int16", channels=1,
+                                   callback=callback):
+                self.status = "listening"
+                print("Voice chalu! Bolo: 'Shadow Clone Jutsu', 'Rasengan', "
+                      "'Chidori', 'Fireball Jutsu', 'Release'...")
+                while self.running:
+                    try:
+                        data = audio_q.get(timeout=0.5)
+                    except queue.Empty:
+                        continue
+                    if rec.AcceptWaveform(data):
+                        text = json.loads(rec.Result()).get("text", "").strip()
+                        if text and text != "[unk]":
+                            print("Shunlam:", text)
+                            self.texts.put(text)
+        except Exception as e:
+            print("Voice chalu holo na:", e)
+            print("Mic lagano ache kina check koro (C270 er mic).")
+            self.status = "error"
+            self.running = False
 
 
 class Particles:
@@ -454,7 +554,7 @@ def draw_hud(frame, fps, hand_count, camera_index):
 
 
 def main():
-    print("JutsuLens - Phase 7: Rasengan, Chidori, Fireball")
+    print("JutsuLens - Phase 8: Voice Control")
 
     if not ensure_model(HAND_MODEL, HAND_MODEL_URL, "hand"):
         return
@@ -528,6 +628,10 @@ def main():
     chidori_on = False      # Thumbs Up sign / 7 key
     fireball_start = None   # OK sign / 8 key
     last_mouth = None
+    voice = VoiceListener()
+    voice.start()           # voice nije thekei chalu (V diye off/on)
+    last_heard = ""
+    last_heard_until = 0.0
     transform_start = None  # Itachi transformation shuru (4 key / Rock sign)
     transform_spawned = set()
     fps = 0.0
@@ -673,6 +777,44 @@ def main():
             if not held_sign:
                 triggered_sign = None   # sign charlei abar trigger hote parbe
 
+            # Voice command execute
+            while not voice.texts.empty():
+                cmd = voice.texts.get()
+                last_heard = cmd
+                last_heard_until = time.time() + 2.5
+                fh6, fw6 = frame.shape[:2]
+                cx6, cy6 = last_palm or (fw6 // 2, fh6 // 2)
+                if "shadow clone" in cmd:
+                    if not clones_on:
+                        clones_on = True
+                        particles.smoke_burst(fw6 // 2, fh6 // 2, 70)
+                    print("SHADOW CLONE JUTSU!")
+                elif "rasengan" in cmd:
+                    rasengan_on = not rasengan_on
+                    chidori_on = False
+                elif "chidori" in cmd:
+                    chidori_on = not chidori_on
+                    rasengan_on = False
+                elif "fireball" in cmd:
+                    fireball_start = time.time()
+                elif "amaterasu" in cmd or "sharingan" in cmd:
+                    eyes_on = True
+                    particles.smoke_burst(cx6, cy6, 40)
+                elif "crow" in cmd or "itachi" in cmd:
+                    if transform_start is None:
+                        transform_start = time.time()
+                        transform_spawned = set()
+                elif "release" in cmd:
+                    rasengan_on = chidori_on = fire_on = clones_on = False
+                    particles.items = []
+                    print("RELEASE!")
+                elif "invisible" in cmd:
+                    bg_mode = BG_MODES.index("Invisible")
+                elif "blur" in cmd:
+                    bg_mode = BG_MODES.index("Blur")
+                elif "normal" in cmd:
+                    bg_mode = 0
+
             # Particle update + aka (sob effect er upore)
             frame_dt = min(time.time() - prev_frame_t, 0.05)
             prev_frame_t = time.time()
@@ -706,6 +848,17 @@ def main():
                 cv2.putText(
                     frame, "Shadow Clone: ON", (12, 88),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2, cv2.LINE_AA,
+                )
+            cv2.putText(
+                frame, f"Voice: {voice.status}", (12, 114),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.6,
+                (0, 255, 0) if voice.status == "listening" else (0, 165, 255),
+                2, cv2.LINE_AA,
+            )
+            if last_heard and time.time() < last_heard_until:
+                cv2.putText(
+                    frame, f'Heard: "{last_heard}"', (12, 140),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 0), 2, cv2.LINE_AA,
                 )
             if BG_MODES[bg_mode] == "Invisible" and empty_room is None:
                 cv2.putText(
@@ -756,6 +909,13 @@ def main():
             elif key in (ord("f"), ord("F")):
                 mirror = not mirror
                 print("Mirror flip:", "ON" if mirror else "OFF")
+            elif key in (ord("v"), ord("V")):
+                if voice.running:
+                    voice.stop()
+                    print("Voice bondho.")
+                else:
+                    voice.start()
+                    print("Voice chalu hocche...")
             elif key in (ord("e"), ord("E")):
                 eyes_on = not eyes_on
                 print("Sharingan eyes:", "ON" if eyes_on else "OFF")
@@ -811,12 +971,13 @@ def main():
                 cv2.imwrite(path, frame)
                 print("Screenshot save holo:", path)
     finally:
+        voice.stop()
         landmarker.close()
         face_landmarker.close()
         segmenter.close()
         cap.release()
         cv2.destroyAllWindows()
-        print("Bondho holo. Phase 7 sesh!")
+        print("Bondho holo. Phase 8 sesh!")
 
 
 if __name__ == "__main__":

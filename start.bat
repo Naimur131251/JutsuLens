@@ -1,9 +1,9 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-title JutsuLens - Phase 7
+title JutsuLens - Phase 8
 
-echo JutsuLens - Phase 7: Rasengan, Chidori, Fireball
+echo JutsuLens - Phase 8: Voice Control
 echo.
 
 if not exist ".venv\Scripts\python.exe" (
@@ -18,7 +18,7 @@ if not exist ".venv\Scripts\python.exe" (
 )
 
 rem Library ache kina check - na thakle (ba age install fail hole) ekhn install hobe
-".venv\Scripts\python.exe" -c "import mediapipe, cv2" >nul 2>&1
+".venv\Scripts\python.exe" -c "import mediapipe, cv2, vosk, sounddevice" >nul 2>&1
 if errorlevel 1 (
     echo Library install hocche - ektu somoy lagbe, internet lagbe...
     ".venv\Scripts\python.exe" -m pip install --upgrade pip

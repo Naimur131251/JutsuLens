@@ -1,26 +1,31 @@
-JutsuLens — Phase 7: Rasengan, Chidori, Fireball
-=================================================
+JutsuLens — Phase 8: Voice Control
+===================================
 
-তিনটা বড় jutsu, তিনটা sign —
+এবার মুখে বললেই jutsu হবে — sign লাগবে না!
+Voice নিজে থেকেই চালু হবে। উপরে "Voice: listening" লিখলে বুঝবে শুনছে।
+যা শুনবে screen-এ "Heard: ..." দেখাবে।
 
-- Point sign (শুধু তর্জনী) ধরে রাখো → RASENGAN
-  তালুর উপরে নীল ঘূর্ণায়মান chakra বল, হাত নাড়ালে সাথে যাবে।
-  আবার Point ধরলে বন্ধ।
-- Thumbs Up sign ধরে রাখো → CHIDORI
-  হাতে বিদ্যুৎ, প্রতি মুহূর্তে নতুন বাজ। আবার ধরলে বন্ধ।
-- OK sign ধরে রাখো → FIREBALL
-  মুখ থেকে আগুনের বল বেরিয়ে camera-র দিকে বড় হতে হতে পুরো screen
-  ঢেকে ফেলবে।
-- Four sign (চার আঙুল) → RELEASE, সব effect একসাথে বন্ধ।
+বলতে পারো:
+- "Shadow Clone Jutsu" → দুই পাশে clone
+- "Rasengan" → তালুতে Rasengan (আবার বললে বন্ধ)
+- "Chidori" → হাতে বিদ্যুৎ (আবার বললে বন্ধ)
+- "Fireball Jutsu" → মুখ থেকে আগুনের বল
+- "Amaterasu" / "Sharingan" → Sharingan চোখ
+- "Crow Jutsu" / "Itachi" → Itachi transformation
+- "Invisible" / "Blur" / "Normal" → background mode
+- "Release" → সব effect বন্ধ
 
-Keyboard: 6 = Rasengan, 7 = Chidori, 8 = Fireball, 0 = সব পরিষ্কার।
-আগেরগুলোও আছে: Peace = কাক, Fist = ধোঁয়া, Open Palm = আগুন,
-Rock = Itachi transformation, Three = Shadow Clone।
-B/R/E/Q/C/S/F আগের মতোই।
+প্রথমবার চালালে:
+1. নতুন library install হবে (vosk + sounddevice) — start.bat নিজেই করবে
+2. Voice model download হবে (~40 MB, একবারই) — terminal-এ দেখাবে
+তারপর থেকে internet ছাড়াই চলবে, সব offline, তোমার PC-তেই।
 
-Combo idea: Shadow Clone চালু করে Rasengan ধরো — তিনজন তুমি,
-মাঝখানের হাতে Rasengan!
+Mic: C270 webcam-এর mic-ই চলবে। Windows-এ default mic হিসেবে
+C270 select করা থাকলে ভালো। V চাপলে voice off/on।
+
+স্পষ্ট করে, একটু জোরে বলো। না শুনলে screen-এর Heard লেখাটা দেখো —
+কী শুনেছে বোঝা যাবে।
 
 বসানো: file গুলো replace, .venv রেখে start.bat।
-Test: তিনটা jutsu, FPS। তারপর Phase 8: voice control —
-মুখে "Shadow Clone Jutsu" বললেই clone!
+তারপর Phase 9 (শেষ): সুন্দর control panel + Virtual Camera —
+Discord/Meet call-এ effect সহ যাওয়া যাবে!
