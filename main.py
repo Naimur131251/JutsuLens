@@ -1,5 +1,5 @@
 """
-JutsuLens - Phase 1: Camera + Hand Tracking
+JutsuLens - Phase 2: Hand Sign Recognition
 ============================================
 Webcam (ba DroidCam) theke video niye MediaPipe diye
 dui haater 21 kore point (landmark) track kore screen e dekhay.
@@ -16,6 +16,7 @@ Keys:
     F        - mirror flip on/off
 """
 
+import math
 import os
 import sys
 import time
@@ -49,7 +50,54 @@ HAND_CONNECTIONS = [
 # Anguler mathar point gulo (thumb, index, middle, ring, pinky)
 FINGERTIPS = [4, 8, 12, 16, 20]
 
-WINDOW = "JutsuLens - Phase 1: Hand Tracking"
+WINDOW = "JutsuLens - Phase 2: Hand Signs"
+
+# Sign er talika: (thumb, index, middle, ring, pinky) - 1 = angul utha, 0 = bhanga
+SIGNS = {
+    (1, 1, 1, 1, 1): "Open Palm",
+    (0, 0, 0, 0, 0): "Fist",
+    (0, 1, 1, 0, 0): "Peace",
+    (0, 1, 0, 0, 0): "Point",
+    (1, 0, 0, 0, 0): "Thumbs Up",
+    (0, 1, 0, 0, 1): "Rock",
+    (0, 1, 1, 1, 0): "Three",
+    (0, 1, 1, 1, 1): "Four",
+}
+
+HOLD_SECONDS = 0.8   # sign ta etokkhon dhore rakhle trigger hobe
+
+
+def _dist(a, b):
+    return math.hypot(a.x - b.x, a.y - b.y)
+
+
+def fingers_up(landmarks):
+    """Kon kon angul utha ache ber kore: [thumb, index, middle, ring, pinky].
+
+    Haat ulta-palta jekono dike thakleo kaj korbe, karon upor-nich na dekhe
+    kobji theke durotto dekha hoy: angul soja thakle matha kobji theke dure,
+    bhanga thakle kache.
+    """
+    wrist = landmarks[0]
+    up = []
+    # Thumb: matha pinky-r gorar (17) theke dure thakle utha
+    up.append(1 if _dist(landmarks[4], landmarks[17]) >
+              _dist(landmarks[3], landmarks[17]) else 0)
+    # Baki 4 angul: matha (tip) majher joint (pip) er cheye kobji theke dure kina
+    for tip, pip in [(8, 6), (12, 10), (16, 14), (20, 18)]:
+        up.append(1 if _dist(landmarks[tip], wrist) >
+                  _dist(landmarks[pip], wrist) else 0)
+    return up
+
+
+def recognize_sign(landmarks):
+    """Haater sign er nam dey, na mille None. Sathe anguler obosthao dey."""
+    up = fingers_up(landmarks)
+    # OK sign alada: thumb ar index er matha kachakachi, baki 3 angul utha
+    palm_size = _dist(landmarks[0], landmarks[9]) or 0.001
+    if up[2:] == [1, 1, 1] and _dist(landmarks[4], landmarks[8]) < palm_size * 0.45:
+        return "OK", up
+    return SIGNS.get(tuple(up)), up
 
 MODEL_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                           "hand_landmarker.task")
@@ -151,7 +199,7 @@ def draw_hud(frame, fps, hand_count, camera_index):
 
 
 def main():
-    print("JutsuLens - Phase 1: Hand Tracking")
+    print("JutsuLens - Phase 2: Hand Signs")
 
     if not ensure_model():
         return
@@ -188,6 +236,10 @@ def main():
     prev_time = time.time()
     start_time = time.time()
     shot_count = 0
+    held_sign = None        # ekhn je sign dhore rakha hoyeche
+    held_since = 0.0        # kokhon theke dhore rakha
+    triggered_sign = None   # trigger howa sign (banner e dekhabe)
+    triggered_until = 0.0   # banner kotokkhon dekhabe
 
     try:
         while True:
@@ -206,13 +258,33 @@ def main():
             results = landmarker.detect_for_video(mp_image, timestamp_ms)
 
             hand_count = 0
+            current_sign = None
             if results.hand_landmarks:
                 hand_count = len(results.hand_landmarks)
                 for landmarks, handedness in zip(
                     results.hand_landmarks, results.handedness
                 ):
                     label = handedness[0].category_name  # "Left" / "Right"
-                    draw_hand(frame, landmarks, label)
+                    sign, up = recognize_sign(landmarks)
+                    if sign and current_sign is None:
+                        current_sign = sign
+                    text = f"{label}: {sign or sum(up)}"
+                    draw_hand(frame, landmarks, text)
+
+            # Sign dhore rakha: HOLD_SECONDS dhore rakhle trigger
+            now_t = time.time()
+            if current_sign != held_sign:
+                held_sign = current_sign
+                held_since = now_t
+            hold_progress = 0.0
+            if held_sign:
+                hold_progress = min((now_t - held_since) / HOLD_SECONDS, 1.0)
+                if hold_progress >= 1.0 and triggered_sign != held_sign:
+                    triggered_sign = held_sign
+                    triggered_until = now_t + 1.5
+                    print(f"SIGN TRIGGERED: {held_sign}")
+            if not held_sign:
+                triggered_sign = None   # sign charlei abar trigger hote parbe
 
             now = time.time()
             dt = now - prev_time
@@ -221,6 +293,30 @@ def main():
                 fps = 0.9 * fps + 0.1 * (1.0 / dt)   # smooth FPS
 
             draw_hud(frame, fps, hand_count, camera_index)
+
+            # Niche sign er nam + dhore rakhar progress bar
+            fh, fw = frame.shape[:2]
+            if held_sign:
+                cv2.putText(
+                    frame, f"Sign: {held_sign}", (12, fh - 34),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.9, (0, 255, 255), 2, cv2.LINE_AA,
+                )
+                cv2.rectangle(frame, (12, fh - 24), (212, fh - 12),
+                              (255, 255, 255), 1)
+                cv2.rectangle(frame, (12, fh - 24),
+                              (12 + int(200 * hold_progress), fh - 12),
+                              (0, 255, 0), cv2.FILLED)
+
+            # Trigger hole majhkhane boro kore dekhabe
+            if triggered_sign and now_t < triggered_until:
+                text = f"{triggered_sign}!"
+                (tw, _), _ = cv2.getTextSize(
+                    text, cv2.FONT_HERSHEY_SIMPLEX, 1.6, 3)
+                cv2.putText(
+                    frame, text, ((fw - tw) // 2, fh // 2),
+                    cv2.FONT_HERSHEY_SIMPLEX, 1.6, (0, 255, 255), 3, cv2.LINE_AA,
+                )
+
             cv2.imshow(WINDOW, frame)
 
             key = cv2.waitKey(1) & 0xFF
@@ -250,7 +346,7 @@ def main():
         landmarker.close()
         cap.release()
         cv2.destroyAllWindows()
-        print("Bondho holo. Phase 1 sesh!")
+        print("Bondho holo. Phase 2 sesh!")
 
 
 if __name__ == "__main__":
