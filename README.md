@@ -24,6 +24,10 @@ on your own PC, no GPU needed.
   Point sign = spinning Rasengan, Thumbs Up = Chidori lightning, OK sign = Fireball from the mouth, Four = release all.
 - **Phase 8 — Voice control** ✅
   Offline Vosk voice commands: say "Shadow Clone Jutsu", "Rasengan", "Chidori", "Fireball Jutsu", "Release" and more.
+- **Phase 9 — Panel + Virtual Camera** ✅
+  Clickable control panel, AFK mode, and virtual camera output for Discord/Meet/Zoom calls.
+- **Complete Edition — All Spells** ✅
+  Amaterasu, Rasenshuriken, Susanoo, Kurama Cloak, Domain Expansion, Hollow Purple, Kamehameha, Water/Flame Breathing, Lumos, Patronus and Portal — by voice, panel button or hand sign.
 
 ## Roadmap
 
@@ -35,7 +39,7 @@ on your own PC, no GPU needed.
 6. Itachi crow transformation + Shadow Clone ✅
 7. Rasengan, Chidori, Fireball ✅ — then more spells one by one
 8. Voice control ("Shadow Clone Jutsu!") ✅
-9. Control panel + virtual camera for calls
+9. Control panel + virtual camera for calls ✅
 
 ## Run it (Windows)
 

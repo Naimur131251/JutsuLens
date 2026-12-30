@@ -1,5 +1,5 @@
 """
-JutsuLens - Phase 8: Voice Control
+JutsuLens - Complete Edition - All Spells
 ============================================
 Webcam (ba DroidCam) theke video niye MediaPipe diye
 dui haater 21 kore point (landmark) track kore screen e dekhay.
@@ -56,7 +56,7 @@ HAND_CONNECTIONS = [
 # Anguler mathar point gulo (thumb, index, middle, ring, pinky)
 FINGERTIPS = [4, 8, 12, 16, 20]
 
-WINDOW = "JutsuLens - Phase 8: Voice Control"
+WINDOW = "JutsuLens - Complete Edition - All Spells"
 
 # Sign er talika: (thumb, index, middle, ring, pinky) - 1 = angul utha, 0 = bhanga
 SIGNS = {
@@ -198,6 +198,9 @@ VOICE_COMMANDS = [
     "shadow clone jutsu", "shadow clone", "rasengan", "chidori",
     "fireball jutsu", "fireball", "amaterasu", "sharingan",
     "crow jutsu", "itachi", "release", "invisible", "blur", "normal",
+    "domain expansion", "kamehameha", "lumos", "patronus",
+    "water breathing", "flame breathing", "rasenshuriken",
+    "hollow purple", "portal", "susanoo", "kurama",
     "[unk]",
 ]
 
@@ -288,6 +291,67 @@ class VoiceListener:
             print("Mic lagano ache kina check koro (C270 er mic).")
             self.status = "error"
             self.running = False
+
+
+PANEL_BUTTONS = [
+    ("Shadow Clone", "shadow clone"),
+    ("Rasengan", "rasengan"),
+    ("Chidori", "chidori"),
+    ("Fireball", "fireball"),
+    ("Itachi", "itachi"),
+    ("Crows", "crows"),
+    ("Smoke", "smoke"),
+    ("Palm Fire", "palm fire"),
+    ("Sharingan", "sharingan toggle"),
+    ("Background", "background cycle"),
+    ("AFK Mode", "afk"),
+    ("Virtual Camera", "virtual camera"),
+    ("Amaterasu", "amaterasu"),
+    ("Domain Expansion", "domain expansion"),
+    ("Kamehameha", "kamehameha"),
+    ("Lumos", "lumos"),
+    ("Patronus", "patronus"),
+    ("Water Breathing", "water breathing"),
+    ("Flame Breathing", "flame breathing"),
+    ("Rasenshuriken", "rasenshuriken"),
+    ("Hollow Purple", "hollow purple"),
+    ("Portal", "portal"),
+    ("Susanoo", "susanoo"),
+    ("Kurama Cloak", "kurama"),
+    ("RELEASE", "release"),
+]
+
+
+def start_panel(cmd_queue):
+    """Chhoto control panel - button chaplei jutsu. Alada thread e chole."""
+    def run():
+        try:
+            import tkinter as tk
+            root = tk.Tk()
+            root.title("JutsuLens Panel")
+            root.configure(bg="#14141f")
+            root.attributes("-topmost", True)
+            tk.Label(root, text="JutsuLens", font=("Segoe UI", 16, "bold"),
+                     fg="#ff3355", bg="#14141f").pack(pady=(10, 2))
+            tk.Label(root, text="Sign, voice, ba button - jekono bhabe jutsu!",
+                     font=("Segoe UI", 9), fg="#aaaaaa",
+                     bg="#14141f").pack(pady=(0, 8))
+            grid = tk.Frame(root, bg="#14141f")
+            grid.pack(padx=10)
+            for i, (label, cmd) in enumerate(PANEL_BUTTONS):
+                tk.Button(
+                    grid, text=label, width=19, font=("Segoe UI", 10),
+                    bg="#23233a", fg="white", activebackground="#ff3355",
+                    activeforeground="white", relief="flat", pady=4,
+                    command=lambda c=cmd: cmd_queue.put(c),
+                ).grid(row=i // 2, column=i % 2, padx=4, pady=3)
+            tk.Label(root, text="Camera window te Q = bondho",
+                     font=("Segoe UI", 9), fg="#777777",
+                     bg="#14141f").pack(pady=8)
+            root.mainloop()
+        except Exception as e:
+            print("Panel khullo na:", e)
+    threading.Thread(target=run, daemon=True).start()
 
 
 class Particles:
@@ -439,6 +503,157 @@ def draw_fireball(frame, center, t):
     cv2.addWeighted(layer, alpha, frame, 1 - alpha, 0, frame)
 
 
+def draw_black_flames(frame, center, particles):
+    """Amaterasu - kaalo agun, laal kinara."""
+    cx, cy = center
+    for _ in range(7):
+        x = cx + random.randint(-46, 46)
+        y = cy + random.randint(-8, 14)
+        h = random.randint(46, 110)
+        w = random.randint(12, 26)
+        pts = np.array([[x - w, y], [x + w, y], [x + random.randint(-8, 8), y - h]])
+        cv2.fillPoly(frame, [pts], (8, 8, 12))
+        cv2.polylines(frame, [pts], True, (30, 30, 160), 1, cv2.LINE_AA)
+    particles.smoke_burst(cx, cy - 60, 2)
+
+
+def draw_domain(frame, t):
+    """Domain Expansion - ondhokar jogot, laal chaand, ghurnayman ring."""
+    h, w = frame.shape[:2]
+    dark = frame.copy()
+    cv2.rectangle(dark, (0, 0), (w, h), (16, 6, 24), cv2.FILLED)
+    cv2.addWeighted(dark, 0.62, frame, 0.38, 0, frame)
+    cv2.circle(frame, (w - 110, 92), 52, (30, 30, 190), cv2.FILLED)
+    cv2.circle(frame, (w - 110, 92), 52, (60, 60, 255), 2, cv2.LINE_AA)
+    for r in (150, 210, 270):
+        cv2.ellipse(frame, (w // 2, h // 2), (r, int(r * 0.62)),
+                    (t * 24) % 360, 0, 300, (90, 40, 160), 2, cv2.LINE_AA)
+
+
+def draw_kamehameha(frame, center, t):
+    """Charge bol, tarpor bishal neel beam. t: 0 theke 1."""
+    cx, cy = center
+    h, w = frame.shape[:2]
+    if t < 0.35:      # charge
+        r = int(14 + 60 * (t / 0.35))
+        cv2.circle(frame, (cx, cy), r, (255, 220, 140), cv2.FILLED)
+        cv2.circle(frame, (cx, cy), int(r * 0.6), (255, 245, 220), cv2.FILLED)
+        return
+    bt = (t - 0.35) / 0.65
+    beam_h = int(46 + 90 * math.sin(min(bt, 1) * math.pi))
+    layer = frame.copy()
+    cv2.rectangle(layer, (cx, cy - beam_h), (w, cy + beam_h),
+                  (255, 190, 70), cv2.FILLED)
+    cv2.rectangle(layer, (cx, cy - beam_h // 2), (w, cy + beam_h // 2),
+                  (255, 240, 200), cv2.FILLED)
+    cv2.circle(layer, (cx, cy), beam_h + 16, (255, 220, 140), cv2.FILLED)
+    cv2.addWeighted(layer, 0.88, frame, 0.12, 0, frame)
+
+
+def draw_lumos(frame, center):
+    """Anguler mathay ujjol alo, puro screen halka ujjol."""
+    bright = cv2.convertScaleAbs(frame, alpha=1.22, beta=26)
+    cv2.addWeighted(bright, 0.65, frame, 0.35, 0, frame)
+    glow = frame.copy()
+    cv2.circle(glow, center, 66, (220, 245, 255), cv2.FILLED)
+    cv2.addWeighted(glow, 0.45, frame, 0.55, 0, frame)
+    cv2.circle(frame, center, 15, (255, 255, 255), cv2.FILLED)
+
+
+def draw_patronus(frame, t):
+    """Ujjol neel-saada horin doure jay. t: 0 theke 1."""
+    h, w = frame.shape[:2]
+    x = int(-140 + (w + 280) * t)
+    y = int(h * 0.66 - abs(math.sin(t * 22)) * 26)
+    s = 1.0
+    layer = frame.copy()
+    color = (255, 235, 190)
+    cv2.ellipse(layer, (x, y), (62, 30), 0, 0, 360, color, cv2.FILLED)
+    cv2.line(layer, (x + 48, y - 16), (x + 78, y - 52), color, 17, cv2.LINE_AA)
+    cv2.ellipse(layer, (x + 86, y - 58), (20, 12), -24, 0, 360, color, cv2.FILLED)
+    for dx, dy in [(-18, -34), (6, -40)]:       # shing
+        cv2.line(layer, (x + 80, y - 66), (x + 80 + dx, y - 66 + dy),
+                 color, 5, cv2.LINE_AA)
+    leg = int(math.sin(t * 40) * 34)
+    for lx, ph in [(-42, leg), (-26, -leg), (36, -leg), (50, leg)]:
+        cv2.line(layer, (x + lx, y + 22), (x + lx + ph, y + 78),
+                 color, 10, cv2.LINE_AA)
+    cv2.addWeighted(layer, 0.62, frame, 0.38, 0, frame)
+
+
+def draw_breathing(frame, center, t, color):
+    """Water/Flame Breathing - haater charpashe ghurnayman dhar."""
+    cx, cy = center
+    for k in range(3):
+        pts = []
+        for i in range(40):
+            a = t * 6 + k * 2.09 + i * 0.22
+            r = 34 + i * 2.6
+            pts.append((int(cx + r * math.cos(a)),
+                        int(cy + r * 0.72 * math.sin(a))))
+        for a, b in zip(pts, pts[1:]):
+            cv2.line(frame, a, b, color, 4, cv2.LINE_AA)
+            cv2.line(frame, a, b, (255, 255, 255), 1, cv2.LINE_AA)
+
+
+def draw_rasenshuriken(frame, center, t):
+    """Rasengan + 4 boro blade, druto ghore."""
+    cx, cy = center[0], center[1] - 52
+    for k in range(4):
+        a = t * 14 + k * math.pi / 2
+        tip = (int(cx + 96 * math.cos(a)), int(cy + 96 * math.sin(a) * 0.8))
+        side = a + 0.5
+        base = (int(cx + 30 * math.cos(side)), int(cy + 30 * math.sin(side)))
+        pts = np.array([(cx, cy), tip, base])
+        cv2.fillPoly(frame, [pts], (255, 225, 170))
+    draw_rasengan(frame, (cx, cy + 46), t)
+
+
+def draw_hollow_purple(frame, center, t):
+    """Beguni bol boro hoye camera-r dike. t: 0 theke 1."""
+    cx, cy = center
+    radius = int(18 + 210 * t * t)
+    layer = frame.copy()
+    cv2.circle(layer, (cx, cy), radius, (200, 40, 160), cv2.FILLED)
+    cv2.circle(layer, (cx, cy), int(radius * 0.66), (230, 90, 200), cv2.FILLED)
+    cv2.circle(layer, (cx, cy), int(radius * 0.34), (255, 210, 245), cv2.FILLED)
+    alpha = 0.9 if t < 0.75 else 0.9 * (1 - (t - 0.75) / 0.25)
+    cv2.addWeighted(layer, alpha, frame, 1 - alpha, 0, frame)
+
+
+def draw_portal(frame, center, t):
+    """Doctor Strange portal - komola ghurnayman ring, fulki."""
+    cx, cy = center[0], center[1] - 40
+    for r, thick in [(86, 5), (72, 3), (58, 2)]:
+        cv2.circle(frame, (cx, cy), r, (0, 150, 255), thick, cv2.LINE_AA)
+    for i in range(26):
+        a = t * 7 + i * (2 * math.pi / 26)
+        x = int(cx + 86 * math.cos(a) + random.uniform(-5, 5))
+        y = int(cy + 86 * math.sin(a) + random.uniform(-5, 5))
+        cv2.circle(frame, (x, y), random.randint(1, 3), (0, 190, 255),
+                   cv2.FILLED)
+    for k in range(4):
+        a = -t * 5 + k * math.pi / 2
+        cv2.line(frame, (cx, cy),
+                 (int(cx + 58 * math.cos(a)), int(cy + 58 * math.sin(a))),
+                 (0, 170, 255), 2, cv2.LINE_AA)
+
+
+def draw_aura(frame, person_mask, color, thickness=17):
+    """Shorirer charpashe ujjol aura (Kurama cloak / Susanoo)."""
+    h, w = frame.shape[:2]
+    mask = cv2.resize(person_mask, (w, h))
+    mask_u8 = (np.clip(mask, 0, 1) * 255).astype(np.uint8)
+    kernel = np.ones((thickness, thickness), np.uint8)
+    dilated = cv2.dilate(mask_u8, kernel)
+    edge = cv2.subtract(dilated, mask_u8).astype(np.float32) / 255.0
+    edge = cv2.GaussianBlur(edge, (15, 15), 0)[:, :, None]
+    glow = np.zeros_like(frame, dtype=np.float32)
+    glow[:] = color
+    out = frame.astype(np.float32) * (1 - edge * 0.85) + glow * edge * 0.85
+    return out.astype(np.uint8)
+
+
 def draw_sharingan(frame, center, radius, angle):
     """Ekta chokhe laal Sharingan ake: laal gol, kaalo ring, 3 tomoe ghure."""
     cx, cy = center
@@ -554,7 +769,7 @@ def draw_hud(frame, fps, hand_count, camera_index):
 
 
 def main():
-    print("JutsuLens - Phase 8: Voice Control")
+    print("JutsuLens - Complete Edition - All Spells")
 
     if not ensure_model(HAND_MODEL, HAND_MODEL_URL, "hand"):
         return
@@ -632,6 +847,15 @@ def main():
     voice.start()           # voice nije thekei chalu (V diye off/on)
     last_heard = ""
     last_heard_until = 0.0
+    panel_cmds = queue.Queue()
+    start_panel(panel_cmds)
+    afk_on = False
+    vcam = None             # virtual camera (T key / panel button)
+    spells = set()          # chalu toggle spell gulo
+    kame_start = None
+    hollow_start = None
+    patronus_start = None
+    last_mask = None
     transform_start = None  # Itachi transformation shuru (4 key / Rock sign)
     transform_spawned = set()
     fps = 0.0
@@ -661,10 +885,12 @@ def main():
 
             # Body mask: background / clone / Itachi transformation
             transforming = transform_start is not None
-            if BG_MODES[bg_mode] != "Off" or clones_on or transforming:
+            if (BG_MODES[bg_mode] != "Off" or clones_on or transforming
+                    or "kurama" in spells or "susanoo" in spells):
                 seg = segmenter.segment_for_video(mp_image, timestamp_ms)
                 if seg.confidence_masks:
                     person_mask = seg.confidence_masks[0].numpy_view()
+                    last_mask = person_mask
                     if transforming:
                         t = time.time() - transform_start
                         fh3, fw3 = frame.shape[:2]
@@ -694,6 +920,11 @@ def main():
                                 frame, person_mask, BG_MODES[bg_mode], empty_room)
                         if clones_on:
                             frame = add_shadow_clones(frame, last_raw, person_mask)
+                        if "kurama" in spells:
+                            frame = draw_aura(frame, person_mask, (0, 120, 255))
+                        if "susanoo" in spells:
+                            frame = draw_aura(frame, person_mask,
+                                              (220, 80, 160), 27)
 
             results = landmarker.detect_for_video(mp_image, timestamp_ms)
 
@@ -777,9 +1008,13 @@ def main():
             if not held_sign:
                 triggered_sign = None   # sign charlei abar trigger hote parbe
 
-            # Voice command execute
+            # Voice + panel command execute
+            pending_cmds = []
             while not voice.texts.empty():
-                cmd = voice.texts.get()
+                pending_cmds.append(voice.texts.get())
+            while not panel_cmds.empty():
+                pending_cmds.append(panel_cmds.get())
+            for cmd in pending_cmds:
                 last_heard = cmd
                 last_heard_until = time.time() + 2.5
                 fh6, fw6 = frame.shape[:2]
@@ -797,15 +1032,47 @@ def main():
                     rasengan_on = False
                 elif "fireball" in cmd:
                     fireball_start = time.time()
-                elif "amaterasu" in cmd or "sharingan" in cmd:
+                elif "amaterasu" in cmd:
                     eyes_on = True
-                    particles.smoke_burst(cx6, cy6, 40)
+                    spells.symmetric_difference_update({"amaterasu"})
+                    print("AMATERASU:", "ON" if "amaterasu" in spells else "OFF")
+                elif "domain expansion" in cmd:
+                    spells.symmetric_difference_update({"domain"})
+                    print("DOMAIN EXPANSION:",
+                          "ON" if "domain" in spells else "OFF")
+                elif "kamehameha" in cmd:
+                    kame_start = time.time()
+                    print("KAMEHAMEHA!")
+                elif "lumos" in cmd:
+                    spells.symmetric_difference_update({"lumos"})
+                elif "patronus" in cmd:
+                    patronus_start = time.time()
+                    print("EXPECTO PATRONUM!")
+                elif "water breathing" in cmd:
+                    spells.symmetric_difference_update({"water"})
+                elif "flame breathing" in cmd:
+                    spells.symmetric_difference_update({"flame_breath"})
+                elif "rasenshuriken" in cmd:
+                    spells.symmetric_difference_update({"rasenshuriken"})
+                    rasengan_on = False
+                elif "hollow purple" in cmd:
+                    hollow_start = time.time()
+                    print("HOLLOW PURPLE!")
+                elif "portal" in cmd:
+                    spells.symmetric_difference_update({"portal"})
+                elif "susanoo" in cmd:
+                    spells.symmetric_difference_update({"susanoo"})
+                elif "kurama" in cmd:
+                    spells.symmetric_difference_update({"kurama"})
+                elif "sharingan" in cmd:
+                    eyes_on = True
                 elif "crow" in cmd or "itachi" in cmd:
                     if transform_start is None:
                         transform_start = time.time()
                         transform_spawned = set()
                 elif "release" in cmd:
                     rasengan_on = chidori_on = fire_on = clones_on = False
+                    spells.clear()
                     particles.items = []
                     print("RELEASE!")
                 elif "invisible" in cmd:
@@ -814,6 +1081,35 @@ def main():
                     bg_mode = BG_MODES.index("Blur")
                 elif "normal" in cmd:
                     bg_mode = 0
+                elif cmd == "crows":
+                    particles.crow_burst(fw6 // 2, fh6 // 2)
+                elif cmd == "smoke":
+                    particles.smoke_burst(cx6, cy6)
+                elif cmd == "palm fire":
+                    fire_on = not fire_on
+                elif cmd == "sharingan toggle":
+                    eyes_on = not eyes_on
+                elif cmd == "background cycle":
+                    bg_mode = (bg_mode + 1) % len(BG_MODES)
+                elif cmd == "afk":
+                    afk_on = not afk_on
+                    print("AFK mode:", "ON" if afk_on else "OFF")
+                elif cmd == "virtual camera":
+                    if vcam is None:
+                        try:
+                            import pyvirtualcam
+                            vcam = pyvirtualcam.Camera(
+                                width=640, height=480, fps=30)
+                            print("Virtual Camera ON:", vcam.device)
+                            print("Call er app e camera hisebe "
+                                  "'OBS Virtual Camera' bechhe nao.")
+                        except Exception as e:
+                            print("Virtual Camera chalu holo na:", e)
+                            print("OBS Studio install thakte hobe.")
+                    else:
+                        vcam.close()
+                        vcam = None
+                        print("Virtual Camera OFF")
 
             # Particle update + aka (sob effect er upore)
             frame_dt = min(time.time() - prev_frame_t, 0.05)
@@ -832,6 +1128,43 @@ def main():
                 else:
                     fh5, fw5 = frame.shape[:2]
                     draw_fireball(frame, last_mouth or (fw5 // 2, fh5 // 2), ft)
+
+            # Complete Edition spell gulo
+            spell_t = time.time() - start_time
+            fh7, fw7 = frame.shape[:2]
+            palm7 = last_palm or (fw7 // 2, fh7 // 2)
+            if "domain" in spells:
+                draw_domain(frame, spell_t)
+            if "amaterasu" in spells:
+                draw_black_flames(frame, (fw7 // 2, fh7 - 30), particles)
+            if "lumos" in spells:
+                draw_lumos(frame, palm7)
+            if "water" in spells:
+                draw_breathing(frame, palm7, spell_t, (255, 170, 40))
+            if "flame_breath" in spells:
+                draw_breathing(frame, palm7, spell_t, (0, 130, 255))
+            if "rasenshuriken" in spells:
+                draw_rasenshuriken(frame, palm7, spell_t)
+            if "portal" in spells:
+                draw_portal(frame, palm7, spell_t)
+            if kame_start is not None:
+                kt = (time.time() - kame_start) / 1.8
+                if kt >= 1.0:
+                    kame_start = None
+                else:
+                    draw_kamehameha(frame, palm7, kt)
+            if hollow_start is not None:
+                ht = (time.time() - hollow_start) / 1.3
+                if ht >= 1.0:
+                    hollow_start = None
+                else:
+                    draw_hollow_purple(frame, palm7, ht)
+            if patronus_start is not None:
+                pt = (time.time() - patronus_start) / 2.6
+                if pt >= 1.0:
+                    patronus_start = None
+                else:
+                    draw_patronus(frame, pt)
 
             now = time.time()
             dt = now - prev_time
@@ -890,6 +1223,25 @@ def main():
                     cv2.FONT_HERSHEY_SIMPLEX, 1.6, (0, 255, 255), 3, cv2.LINE_AA,
                 )
 
+            if afk_on:
+                overlay = frame.copy()
+                cv2.rectangle(overlay, (0, 0), (fw, fh), (10, 10, 20),
+                              cv2.FILLED)
+                cv2.addWeighted(overlay, 0.72, frame, 0.28, 0, frame)
+                cv2.putText(frame, "I'll be back...", (fw // 2 - 150, fh // 2),
+                            cv2.FONT_HERSHEY_SIMPLEX, 1.4, (255, 255, 255),
+                            3, cv2.LINE_AA)
+                cv2.putText(frame, "- JutsuLens", (fw // 2 - 70, fh // 2 + 44),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (180, 180, 180),
+                            2, cv2.LINE_AA)
+
+            if vcam is not None:
+                try:
+                    vcam.send(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+                except Exception as e:
+                    print("Virtual Camera bondho hoye gelo:", e)
+                    vcam = None
+
             cv2.imshow(WINDOW, frame)
 
             key = cv2.waitKey(1) & 0xFF
@@ -909,6 +1261,8 @@ def main():
             elif key in (ord("f"), ord("F")):
                 mirror = not mirror
                 print("Mirror flip:", "ON" if mirror else "OFF")
+            elif key in (ord("t"), ord("T")):
+                panel_cmds.put("virtual camera")
             elif key in (ord("v"), ord("V")):
                 if voice.running:
                     voice.stop()
@@ -977,7 +1331,7 @@ def main():
         segmenter.close()
         cap.release()
         cv2.destroyAllWindows()
-        print("Bondho holo. Phase 8 sesh!")
+        print("Bondho holo. Complete Edition sesh!")
 
 
 if __name__ == "__main__":
